@@ -20,6 +20,7 @@ final class IAPDedupeProcessor: _IAPDedupeProcessing {
   private var recentManualEvents: [DedupableEvent] = []
   private var recentImplicitEvents: [DedupableEvent] = []
   private var manualEventsAwaitingTransactions: [UUID: DedupableEvent] = [:]
+  private var followUpObservationTasks: [UUID: Task<Void, Never>] = [:]
 
   private static let dateFormatter = DateFormatter()
   private static var valueToSumKey = "_valueToSum"
@@ -72,12 +73,14 @@ extension IAPDedupeProcessor {
   }
 
   func disable() {
-    guard isEnabled else {
-      return
-    }
+    var tasksToCancel: [Task<Void, Never>] = []
     synchronized(self) {
       isEnabled = false
+      tasksToCancel = Array(followUpObservationTasks.values)
+      followUpObservationTasks = [:]
     }
+    // Pending follow-ups would otherwise outlive the dedupe state they read.
+    tasksToCancel.forEach { $0.cancel() }
   }
 
   /// Persists manual events that are still waiting on new transactions, so they are not lost if the app is
@@ -137,6 +140,9 @@ extension IAPDedupeProcessor {
       return
     }
     Self.log(implicitEvents + manualEvents)
+    if manualEvents.contains(where: { !$0.hasBeenProdDeduped }) {
+      scheduleFollowUpObservations(using: dependencies.transactionObserver)
+    }
   }
 
   func shouldDedupeEvent(
@@ -201,7 +207,7 @@ extension IAPDedupeProcessor {
     Task {
       // Observe new transactions first so that a matching implicit event is logged before this one.
       await transactionObserver?.observeNewTransactions()
-      self.logManualEventAwaitingTransactions(eventID)
+      self.logManualEventAwaitingTransactions(eventID, transactionObserver: transactionObserver)
     }
   }
 
@@ -226,54 +232,6 @@ extension IAPDedupeProcessor {
       recentImplicitEvents.append(event)
     }
     Self.log([event])
-  }
-
-  class func performDedup(implicitEvents: inout [DedupableEvent], manualEvents: inout [DedupableEvent]) {
-    guard let dependencies = try? Self.getDependencies() else {
-      return
-    }
-    let productionDedupConfig =
-      dependencies.appEventsConfigurationProvider.cachedAppEventsConfiguration.iapProdDedupConfiguration
-    let testDedupConfig =
-      dependencies.appEventsConfigurationProvider.cachedAppEventsConfiguration.iapTestDedupConfiguration
-    for (implicitIndex, var implicitEvent) in implicitEvents.enumerated() {
-      for (manualIndex, var manualEvent) in manualEvents.enumerated() {
-        if !implicitEvent.hasBeenProdDeduped,
-           !manualEvent.hasBeenProdDeduped,
-           let dedupKey = areDuplicates(
-             implicitEvent: implicitEvent,
-             manualEvent: manualEvent,
-             dedupConfiguration: productionDedupConfig
-           ) {
-          manualEvent = injectDedupeParameters(
-            nonDedupedEvent: implicitEvent,
-            dedupedEvent: manualEvent,
-            prodDedupeKey: dedupKey,
-            shouldOverrideNonDedupedEventTime: true
-          )
-          manualEvent.hasBeenProdDeduped = true
-          implicitEvent.hasBeenProdDeduped = true
-        }
-        if !implicitEvent.hasBeenTestDeduped,
-           !manualEvent.hasBeenTestDeduped,
-           let dedupKey = areDuplicates(
-             implicitEvent: implicitEvent,
-             manualEvent: manualEvent,
-             dedupConfiguration: testDedupConfig
-           ) {
-          manualEvent = injectDedupeParameters(
-            nonDedupedEvent: implicitEvent,
-            dedupedEvent: manualEvent,
-            testDedupKey: dedupKey
-          )
-          manualEvent.hasBeenTestDeduped = true
-          implicitEvent.hasBeenTestDeduped = true
-        }
-        manualEvents[manualIndex] = manualEvent
-      }
-      implicitEvents[implicitIndex] = implicitEvent
-    }
-    log(implicitEvents + manualEvents)
   }
 
   class func areDuplicates(
@@ -302,7 +260,10 @@ extension IAPDedupeProcessor {
 // MARK: - Private Methods
 
 extension IAPDedupeProcessor {
-  private func logManualEventAwaitingTransactions(_ eventID: UUID) {
+  private func logManualEventAwaitingTransactions(
+    _ eventID: UUID,
+    transactionObserver: IAPNewTransactionObserving?
+  ) {
     var eventToLog: DedupableEvent?
     synchronized(self) {
       // The event is gone if it was persisted on backgrounding; processSavedEvents() logs it instead.
@@ -318,6 +279,60 @@ extension IAPDedupeProcessor {
       return
     }
     Self.log([eventToLog])
+    if !eventToLog.hasBeenProdDeduped {
+      scheduleFollowUpObservations(using: transactionObserver)
+    }
+  }
+
+  /// Observes new transactions again while an untagged manual event can still pair with its implicit twin.
+  /// StoreKit can report a transaction as unfinished for a moment after it is finished, and apps often log the
+  /// purchase before finishing it, so the twin may not be found by the observation made before logging. The first
+  /// follow-up comes soon after logging; the second comes at the end of the dedupe window, when the SDK used to
+  /// observe before deduping held events.
+  private func scheduleFollowUpObservations(using transactionObserver: IAPNewTransactionObserving?) {
+    guard let transactionObserver else {
+      return
+    }
+    let window = Self.dedupWindow
+    let delays = [min(IAPConstants.iapDedupeFollowUpObservationDelay, window / 2), window]
+    let taskID = UUID()
+    // Registered under the lock so the task cannot finish and unregister before it is registered, and so a
+    // disable() that has already cancelled the pending tasks cannot miss this one.
+    synchronized(self) {
+      guard isEnabled else {
+        return
+      }
+      followUpObservationTasks[taskID] = Task {
+        defer { self.finishFollowUpObservations(taskID) }
+        var elapsed: TimeInterval = 0
+        for delay in delays where delay > elapsed {
+          try? await Task.sleep(nanoseconds: UInt64((delay - elapsed) * 1_000_000_000))
+          elapsed = delay
+          guard !Task.isCancelled, self.shouldObserveAgain() else {
+            return
+          }
+          await transactionObserver.observeNewTransactions()
+        }
+      }
+    }
+  }
+
+  private func finishFollowUpObservations(_ taskID: UUID) {
+    synchronized(self) {
+      followUpObservationTasks[taskID] = nil
+    }
+  }
+
+  private func shouldObserveAgain() -> Bool {
+    var shouldObserve = false
+    synchronized(self) {
+      guard isEnabled else {
+        return
+      }
+      removeExpiredRecentEvents()
+      shouldObserve = recentManualEvents.contains { !$0.hasBeenProdDeduped }
+    }
+    return shouldObserve
   }
 
   /// Drops logged events that can no longer pair with a new event because they are outside the dedupe window.
