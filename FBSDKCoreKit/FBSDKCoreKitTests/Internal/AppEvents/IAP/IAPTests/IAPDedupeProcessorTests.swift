@@ -750,9 +750,273 @@ final class IAPDedupeProcessorTests: StoreKitTestCase {
   }
 }
 
-// MARK: - Helpers
+// MARK: - Realtime Dedupe
 
 extension IAPDedupeProcessorTests {
+  func testImplicitEventIsLoggedImmediately() {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processImplicitPurchase()
+
+    XCTAssertEqual(eventLogger.capturedEvents.count, 1, "An implicit event should not be held for the dedupe window")
+    XCTAssertTrue(eventLogger.capturedEvents.first?.isImplicitEvent ?? false)
+    XCTAssertNil(dedupeResult(of: eventLogger.capturedEvents.first))
+  }
+
+  func testManualEventIsLoggedWithoutWaitingForDedupWindow() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processManualPurchase(contentID: "no_twin")
+
+    let didLog = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLog, "A manual event should not be held for the dedupe window")
+    XCTAssertFalse(eventLogger.capturedEvents.first?.isImplicitEvent ?? true)
+    XCTAssertNil(dedupeResult(of: eventLogger.capturedEvents.first))
+  }
+
+  func testManualEventWaitsForNewTransactionsBeforeLogging() async {
+    dedupeProcessor.enable()
+    let transactionObserver = useTestTransactionObserver()
+    transactionObserver.hold()
+
+    processManualPurchase()
+
+    let didObserve = await waitUntil { transactionObserver.observeCallCount == 1 }
+    XCTAssertTrue(didObserve, "A manual event should check for new transactions before it is logged")
+    XCTAssertTrue(eventLogger.capturedEvents.isEmpty, "A manual event should not be logged while transactions load")
+    transactionObserver.release()
+    let didLog = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLog)
+  }
+
+  func testManualEventIsTaggedWhenImplicitTwinIsFoundWhileObservingTransactions() async {
+    dedupeProcessor.enable()
+    let transactionObserver = useTestTransactionObserver()
+    let transactionDate = Date()
+    transactionObserver.onObserve = { [weak self] in
+      self?.processImplicitPurchase(transactionDate: transactionDate)
+    }
+
+    processManualPurchase()
+
+    let didLogBoth = await waitUntil { self.eventLogger.capturedEvents.count == 2 }
+    XCTAssertTrue(didLogBoth)
+    let implicitEvent = eventLogger.capturedEvents.first
+    let manualEvent = eventLogger.capturedEvents.last
+    XCTAssertTrue(implicitEvent?.isImplicitEvent ?? false)
+    XCTAssertNil(dedupeResult(of: implicitEvent), "The implicit copy is logged first and survives")
+    XCTAssertFalse(manualEvent?.isImplicitEvent ?? true)
+    XCTAssertEqual(dedupeResult(of: manualEvent), "1")
+    XCTAssertEqual(iapParameters(of: manualEvent)?["fb_iap_actual_dedup_key_used"] as? String, "fb_content_id")
+    XCTAssertEqual(
+      iapParameters(of: manualEvent)?["fb_iap_non_deduped_event_time"] as? TimeInterval,
+      truncatedUnixTime(transactionDate)
+    )
+  }
+
+  func testManualEventIsTaggedWhenImplicitTwinWasAlreadyLogged() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processImplicitPurchase()
+    processManualPurchase()
+
+    let didLogBoth = await waitUntil { self.eventLogger.capturedEvents.count == 2 }
+    XCTAssertTrue(didLogBoth)
+    XCTAssertNil(dedupeResult(of: eventLogger.capturedEvents.first))
+    XCTAssertFalse(eventLogger.capturedEvents.last?.isImplicitEvent ?? true)
+    XCTAssertEqual(dedupeResult(of: eventLogger.capturedEvents.last), "1")
+  }
+
+  func testImplicitEventIsTaggedWhenManualTwinWasAlreadyLogged() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+    let manualLogTime = Int(Date().timeIntervalSince1970)
+
+    processManualPurchase(logTime: manualLogTime)
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLogManual)
+    processImplicitPurchase(operationalParameters: [.iapParameters: ["key_1": "value_1"]])
+
+    XCTAssertEqual(eventLogger.capturedEvents.count, 2)
+    let manualEvent = eventLogger.capturedEvents.first
+    let implicitEvent = eventLogger.capturedEvents.last
+    XCTAssertNil(dedupeResult(of: manualEvent), "The manual copy was already sent untagged")
+    XCTAssertTrue(implicitEvent?.isImplicitEvent ?? false)
+    XCTAssertEqual(dedupeResult(of: implicitEvent), "1", "The later copy should carry the dedupe tag")
+    XCTAssertEqual(iapParameters(of: implicitEvent)?["fb_iap_actual_dedup_key_used"] as? String, "fb_content_id")
+    XCTAssertEqual(
+      iapParameters(of: implicitEvent)?["fb_iap_non_deduped_event_time"] as? TimeInterval,
+      TimeInterval(manualLogTime)
+    )
+    XCTAssertEqual(iapParameters(of: implicitEvent)?["key_1"] as? String, "value_1")
+  }
+
+  func testImplicitEventIsTaggedWithTestDedupKeyWhenManualTwinWasAlreadyLogged() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processManualPurchase(contentID: nil, extraParameters: [.transactionID: "transaction_1"])
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLogManual)
+    processImplicitPurchase(extraParameters: [.transactionID: "transaction_1"])
+
+    let implicitEvent = eventLogger.capturedEvents.last
+    XCTAssertEqual(iapParameters(of: implicitEvent)?["fb_iap_actual_dedup_key_used"] as? String, "fb_transaction_id")
+    XCTAssertEqual(iapParameters(of: implicitEvent)?["fb_iap_test_dedup_result"] as? String, "1")
+    XCTAssertEqual(iapParameters(of: implicitEvent)?["fb_iap_test_dedup_key_used"] as? String, "fb_transaction_id")
+  }
+
+  func testLoggedEventCanStillPairWellAfterTheDedupWindowEnds() async {
+    // The follow-up observation at the end of the window can queue behind other observations, so a logged event
+    // must stay pairable for longer than the window. Pairing itself still requires the twins to be within it.
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+    let manualLogTime = Int(Date().timeIntervalSince1970) - 16
+
+    processManualPurchase(logTime: manualLogTime)
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLogManual)
+    processImplicitPurchase(transactionDate: Date(timeIntervalSince1970: TimeInterval(manualLogTime + 1)))
+
+    XCTAssertEqual(eventLogger.capturedEvents.count, 2)
+    XCTAssertEqual(dedupeResult(of: eventLogger.capturedEvents.last), "1")
+  }
+
+  func testUnpairedManualEventPairsWithImplicitTwinProcessedAfterRelaunch() async {
+    // StoreKit can report the transaction only after the app is backgrounded and relaunched, well after the window.
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+    let purchaseTime = Int(Date().timeIntervalSince1970) - 300
+
+    processManualPurchase(logTime: purchaseTime)
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLogManual)
+    dedupeProcessor.saveNonProcessedEvents()
+    XCTAssertNotNil(UserDefaults.standard.object(forKey: IAPConstants.recentManualDedupableEventsKey))
+    dedupeProcessor.processSavedEvents()
+    XCTAssertEqual(eventLogger.capturedEvents.count, 1, "Restored events should not be logged again")
+    XCTAssertNil(UserDefaults.standard.object(forKey: IAPConstants.recentManualDedupableEventsKey))
+    processImplicitPurchase(transactionDate: Date(timeIntervalSince1970: TimeInterval(purchaseTime)))
+
+    XCTAssertEqual(eventLogger.capturedEvents.count, 2)
+    XCTAssertTrue(eventLogger.capturedEvents.last?.isImplicitEvent ?? false)
+    XCTAssertEqual(dedupeResult(of: eventLogger.capturedEvents.last), "1")
+  }
+
+  func testLoggedImplicitEventPairsWithManualTwinAfterBackgrounding() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processImplicitPurchase()
+    dedupeProcessor.saveNonProcessedEvents()
+    XCTAssertNotNil(UserDefaults.standard.object(forKey: IAPConstants.recentImplicitDedupableEventsKey))
+    dedupeProcessor.processSavedEvents()
+    processManualPurchase()
+
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 2 }
+    XCTAssertTrue(didLogManual)
+    XCTAssertFalse(eventLogger.capturedEvents.last?.isImplicitEvent ?? true)
+    XCTAssertEqual(dedupeResult(of: eventLogger.capturedEvents.last), "1")
+  }
+
+  func testEventIsPairedWithAtMostOneTwin() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processImplicitPurchase()
+    processManualPurchase()
+    processManualPurchase()
+
+    let didLogAll = await waitUntil { self.eventLogger.capturedEvents.count == 3 }
+    XCTAssertTrue(didLogAll)
+    let taggedEvents = eventLogger.capturedEvents.filter { dedupeResult(of: $0) == "1" }
+    XCTAssertEqual(taggedEvents.count, 1, "One implicit event should dedupe at most one manual event")
+  }
+
+  func testEventsOutsideDedupWindowAreNotPaired() async {
+    dedupeProcessor.enable()
+    _ = useTestTransactionObserver()
+
+    processManualPurchase(logTime: Int(Date().timeIntervalSince1970) - 30)
+    let didLogManual = await waitUntil { self.eventLogger.capturedEvents.count == 1 }
+    XCTAssertTrue(didLogManual)
+    processImplicitPurchase()
+
+    XCTAssertEqual(eventLogger.capturedEvents.count, 2)
+    XCTAssertNil(dedupeResult(of: eventLogger.capturedEvents.last))
+  }
+
+  // MARK: Helpers
+
+  private func useTestTransactionObserver() -> TestIAPNewTransactionObserver {
+    let transactionObserver = TestIAPNewTransactionObserver()
+    IAPDedupeProcessor.configuredDependencies?.transactionObserver = transactionObserver
+    return transactionObserver
+  }
+
+  private func processImplicitPurchase(
+    contentID: String = "content_1",
+    transactionDate: Date = Date(),
+    extraParameters: [AppEvents.ParameterName: Any] = [:],
+    operationalParameters: [AppOperationalDataType: [String: Any]]? = nil
+  ) {
+    let formatter = DateFormatter()
+    formatter.timeZone = TimeZone(abbreviation: "UTC")
+    formatter.dateFormat = IAPConstants.transactionDateFormat
+    var parameters: [AppEvents.ParameterName: Any] = [
+      .currency: "USD",
+      .contentID: contentID,
+      .transactionDate: formatter.string(from: transactionDate),
+    ]
+    parameters.merge(extraParameters) { _, new in new }
+    dedupeProcessor.processImplicitEvent(
+      .purchased,
+      valueToSum: 0.99,
+      parameters: parameters,
+      accessToken: nil,
+      operationalParameters: operationalParameters
+    )
+  }
+
+  private func processManualPurchase(
+    contentID: String? = "content_1",
+    logTime: Int? = nil,
+    extraParameters: [AppEvents.ParameterName: Any] = [:]
+  ) {
+    var parameters: [AppEvents.ParameterName: Any] = [.currency: "USD"]
+    if let contentID {
+      parameters[.contentID] = contentID
+    }
+    if let logTime {
+      parameters[.logTime] = logTime
+    }
+    parameters.merge(extraParameters) { _, new in new }
+    dedupeProcessor.processManualEvent(
+      .purchased,
+      valueToSum: 0.99,
+      parameters: parameters,
+      accessToken: nil,
+      operationalParameters: nil
+    )
+  }
+
+  private func iapParameters(of event: EventStructForTests?) -> [String: Any]? {
+    event?.operationalParameters?[.iapParameters]
+  }
+
+  private func dedupeResult(of event: EventStructForTests?) -> String? {
+    iapParameters(of: event)?["fb_iap_actual_dedup_result"] as? String
+  }
+
+  private func truncatedUnixTime(_ date: Date) -> TimeInterval {
+    TimeInterval(Int(date.timeIntervalSince1970))
+  }
+
+  /// Polls `condition` every 10ms. The timeout is shorter than the 10s dedupe window configured in `setUp`,
+  /// so a passing wait proves the event was not held for the window.
   private func waitUntil(timeout: TimeInterval = 5, _ condition: @escaping () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while Date() < deadline {
@@ -1085,68 +1349,30 @@ extension IAPDedupeProcessorTests {
     await fulfillment(of: [expectation], timeout: 20.0)
   }
 
-  func testSeveralManualAndImplicitEventsWithSomeDuplicatesAndSomeNonDuplicates() async throws {
+  func testSeveralManualAndImplicitEventsWithSomeDuplicatesAndSomeNonDuplicates() async {
     dedupeProcessor.enable()
-    let productID = Self.ProductIdentifiers.nonConsumableProduct1.rawValue
-    let (iapTransaction, product) = try await executeTransactionFor(productID)
-    let productID2 = Self.ProductIdentifiers.nonConsumableProduct2.rawValue
-    let (iapTransaction2, _) = try await executeTransactionFor(productID2)
-    dedupeProcessor.processManualEvent(
-      .purchased,
-      valueToSum: iapTransaction.transaction.price?.currencyNumber ?? product.price.currencyNumber,
-      parameters: [
-        AppEvents.ParameterName.currency: "USD",
-        AppEvents.ParameterName.contentID: productID,
-      ],
-      accessToken: nil,
-      operationalParameters: nil
+    _ = useTestTransactionObserver()
+
+    processImplicitPurchase(contentID: "content_1")
+    processImplicitPurchase(contentID: "content_2")
+    processManualPurchase(contentID: "content_1")
+    let didLogFirstManual = await waitUntil { self.eventLogger.capturedEvents.count == 3 }
+    XCTAssertTrue(didLogFirstManual)
+    processImplicitPurchase(contentID: "content_3")
+    processManualPurchase(contentID: "content_3")
+    let didLogSecondManual = await waitUntil { self.eventLogger.capturedEvents.count == 5 }
+    XCTAssertTrue(didLogSecondManual)
+    // Without a content ID this manual event has no dedupe key, so it does not pair with the content_2 implicit event.
+    processManualPurchase(contentID: nil)
+    let didLogAll = await waitUntil { self.eventLogger.capturedEvents.count == 6 }
+    XCTAssertTrue(didLogAll)
+
+    let dedupedEvents = eventLogger.capturedEvents.filter { dedupeResult(of: $0) == "1" }
+    XCTAssertEqual(dedupedEvents.map { $0.parameters?[.contentID] as? String }, ["content_1", "content_3"])
+    XCTAssertTrue(
+      dedupedEvents.allSatisfy { !$0.isImplicitEvent },
+      "Each manual copy arrived after its implicit twin, so the manual copies are tagged"
     )
-    let productID3 = Self.ProductIdentifiers.nonRenewingSubscription1.rawValue
-    let (iapTransaction3, _) = try await executeTransactionFor(productID3)
-    dedupeProcessor.processManualEvent(
-      .purchased,
-      valueToSum: iapTransaction3.transaction.price?.currencyNumber ?? 0,
-      parameters: [
-        AppEvents.ParameterName.currency: "USD",
-        AppEvents.ParameterName.contentID: productID3,
-      ],
-      accessToken: nil,
-      operationalParameters: nil
-    )
-    dedupeProcessor.processManualEvent(
-      .purchased,
-      valueToSum: iapTransaction2.transaction.price?.currencyNumber ?? 0,
-      parameters: [
-        AppEvents.ParameterName.currency: "USD",
-      ],
-      accessToken: nil,
-      operationalParameters: nil
-    )
-    let predicate = NSPredicate { _, _ -> Bool in
-      var dedupedEvents: [EventStructForTests] = []
-      guard self.eventLogger.capturedEvents.count == 9 else {
-        return false
-      }
-      for event in self.eventLogger.capturedEvents {
-        if event.eventName != .purchased {
-          continue
-        }
-        guard let parameters = event.operationalParameters,
-              let iapParameters = parameters[.iapParameters] else {
-          continue
-        }
-        if iapParameters["fb_iap_actual_dedup_result"] as? String == "1" {
-          dedupedEvents.append(event)
-        }
-      }
-      guard dedupedEvents.count == 2 else {
-        return false
-      }
-      return dedupedEvents.first?.parameters?[.contentID] as? String == productID &&
-        dedupedEvents.last?.parameters?[.contentID] as? String == productID3
-    }
-    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
-    await fulfillment(of: [expectation], timeout: 30.0)
   }
 }
 
