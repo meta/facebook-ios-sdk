@@ -53,7 +53,125 @@ static NSString *const kEarlyReadDefaultsKey = @"com.facebook.sdk:anonIDEarlyRea
   [FBSDKBasicUtility startTrackingEarlyAnonymousIDReadsIfCreatedThisLaunch];
 }
 
+- (void)assertExternalRead:(void (^)(NSString *path, NSURL *url))read
+           isRecordedAsEarly:(BOOL)isEarly
+                     message:(NSString *)message
+{
+  read(self.filePath, [NSURL fileURLWithPath:self.filePath]);
+  XCTAssertEqual([FBSDKBasicUtility anonymousIDWasReadEarly], isEarly, @"%@", message);
+}
+
 // MARK: - File reads by other SDKs
+
+- (void)testNSDataDataWithContentsOfFileIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSData dataWithContentsOfFile:path];
+        }
+         isRecordedAsEarly:YES
+                   message:@"+[NSData dataWithContentsOfFile:] should be recorded"];
+}
+
+- (void)testNSDataDataWithContentsOfFileOptionsIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSData dataWithContentsOfFile:path options:0 error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"+[NSData dataWithContentsOfFile:options:error:] should be recorded"];
+}
+
+- (void)testNSDataDataWithContentsOfURLIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSData dataWithContentsOfURL:url];
+        }
+         isRecordedAsEarly:YES
+                   message:@"+[NSData dataWithContentsOfURL:] should be recorded"];
+}
+
+- (void)testNSDataDataWithContentsOfURLOptionsIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSData dataWithContentsOfURL:url options:0 error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"+[NSData dataWithContentsOfURL:options:error:] should be recorded"];
+}
+
+- (void)testNSDataInitWithContentsOfFileIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[[NSData alloc] initWithContentsOfFile:path];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSData initWithContentsOfFile:] should be recorded"];
+}
+
+- (void)testNSDataInitWithContentsOfFileOptionsIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[[NSData alloc] initWithContentsOfFile:path options:0 error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSData initWithContentsOfFile:options:error:] should be recorded"];
+}
+
+- (void)testNSDataInitWithContentsOfURLIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[[NSData alloc] initWithContentsOfURL:url];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSData initWithContentsOfURL:] should be recorded"];
+}
+
+- (void)testNSDataInitWithContentsOfURLOptionsIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[[NSData alloc] initWithContentsOfURL:url options:0 error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSData initWithContentsOfURL:options:error:] should be recorded"];
+}
+
+- (void)testNSStringStringWithContentsOfFileIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSString stringWithContentsOfFile:path encoding:NSASCIIStringEncoding error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"+[NSString stringWithContentsOfFile:encoding:error:] should be recorded"];
+}
+
+- (void)testNSStringInitWithContentsOfFileIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[[NSString alloc] initWithContentsOfFile:path encoding:NSASCIIStringEncoding error:NULL];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSString initWithContentsOfFile:encoding:error:] should be recorded"];
+}
+
+- (void)testNSFileManagerContentsAtPathIsRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [self assertExternalRead:^(NSString *path, NSURL *url) {
+          (void)[NSFileManager.defaultManager contentsAtPath:path];
+        }
+         isRecordedAsEarly:YES
+                   message:@"-[NSFileManager contentsAtPath:] should be recorded"];
+}
 
 - (void)testEarlyReadIsPersisted
 {

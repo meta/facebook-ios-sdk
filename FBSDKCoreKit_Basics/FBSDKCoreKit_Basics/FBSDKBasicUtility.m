@@ -146,6 +146,53 @@ static void FBSDKNoteFileURLRead(id url)
 
 @end
 
+@interface NSString (FBSDKEarlyAnonymousIDReads)
+
++ (nullable instancetype)fbsdk_stringWithContentsOfFile:(NSString *)path
+                                               encoding:(NSStringEncoding)enc
+                                                  error:(NSError **)error;
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path
+                                             encoding:(NSStringEncoding)enc
+                                                error:(NSError **)error __attribute__((objc_method_family(init)));
+
+@end
+
+@implementation NSString (FBSDKEarlyAnonymousIDReads)
+
++ (nullable instancetype)fbsdk_stringWithContentsOfFile:(NSString *)path
+                                               encoding:(NSStringEncoding)enc
+                                                  error:(NSError **)error
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_stringWithContentsOfFile:path encoding:enc error:error];
+}
+
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path
+                                             encoding:(NSStringEncoding)enc
+                                                error:(NSError **)error
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_initWithContentsOfFile:path encoding:enc error:error];
+}
+
+@end
+
+@interface NSFileManager (FBSDKEarlyAnonymousIDReads)
+
+- (nullable NSData *)fbsdk_contentsAtPath:(NSString *)path;
+
+@end
+
+@implementation NSFileManager (FBSDKEarlyAnonymousIDReads)
+
+- (nullable NSData *)fbsdk_contentsAtPath:(NSString *)path
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_contentsAtPath:path];
+}
+
+@end
+
 static void FBSDKSwizzleMethod(Class cls, SEL originalSelector, SEL swizzledSelector)
 {
   Method originalMethod = class_getInstanceMethod(cls, originalSelector);
@@ -200,6 +247,17 @@ static void FBSDKInstallEarlyAnonymousIDReadHooks(void)
       @selector(initWithContentsOfURL:options:error:),
       @selector(fbsdk_initWithContentsOfURL:options:error:)
     );
+    FBSDKSwizzleMethod(
+      object_getClass(NSString.class),
+      @selector(stringWithContentsOfFile:encoding:error:),
+      @selector(fbsdk_stringWithContentsOfFile:encoding:error:)
+    );
+    FBSDKSwizzleMethod(
+      NSString.class,
+      @selector(initWithContentsOfFile:encoding:error:),
+      @selector(fbsdk_initWithContentsOfFile:encoding:error:)
+    );
+    FBSDKSwizzleMethod(NSFileManager.class, @selector(contentsAtPath:), @selector(fbsdk_contentsAtPath:));
   });
 }
 
