@@ -20,6 +20,7 @@ final class AppEventsUtilityTests: XCTestCase {
   var internalUtility: TestInternalUtility!
   var errorFactory: TestErrorFactory!
   var dataStore: UserDefaultsSpy!
+  var serverConfigurationProvider: TestServerConfigurationProvider!
   var appEventsUtility: _AppEventsUtility!
   // swiftlint:enable implicitly_unwrapped_optional
 
@@ -33,6 +34,7 @@ final class AppEventsUtilityTests: XCTestCase {
     internalUtility = TestInternalUtility()
     errorFactory = TestErrorFactory()
     dataStore = UserDefaultsSpy()
+    serverConfigurationProvider = TestServerConfigurationProvider()
     appEventsUtility = _AppEventsUtility()
     appEventsUtility.configure(
       appEventsConfigurationProvider: appEventsConfigurationProvider,
@@ -40,7 +42,8 @@ final class AppEventsUtilityTests: XCTestCase {
       settings: settings,
       internalUtility: internalUtility,
       errorFactory: errorFactory,
-      dataStore: dataStore
+      dataStore: dataStore,
+      serverConfigurationProvider: serverConfigurationProvider
     )
   }
 
@@ -50,6 +53,7 @@ final class AppEventsUtilityTests: XCTestCase {
     settings = nil
     internalUtility = nil
     errorFactory = nil
+    serverConfigurationProvider = nil
     appEventsUtility = nil
 
     TestGateKeeperManager.reset()
@@ -117,6 +121,40 @@ final class AppEventsUtilityTests: XCTestCase {
       userID,
       parameters["app_user_id"] as? String,
       "Parameters should use the provided user Any"
+    )
+  }
+
+  func testActivityParametersIncludeVendorIDWhenServerConfigurationEnablesItEvenWithoutAdvertisingIDAccess() throws {
+    // Deliberate: vendor_id is not gated on advertising ID access, as it is not the advertising identifier.
+    serverConfigurationProvider.stubbedServerConfiguration = ServerConfigurationFixtures.configuration(
+      withDictionary: ["vendorIDEnabled": true]
+    )
+    let vendorID = try XCTUnwrap(UIDevice.current.identifierForVendor?.uuidString)
+    let parameters = appEventsUtility.activityParametersDictionary(
+      forEvent: "event",
+      shouldAccessAdvertisingID: false,
+      userID: nil,
+      userData: nil
+    )
+
+    XCTAssertEqual(
+      parameters["vendor_id"] as? String,
+      vendorID,
+      "Parameters should include the identifier for vendor"
+    )
+  }
+
+  func testActivityParametersOmitVendorIDWhenServerConfigurationDisablesIt() {
+    let parameters = appEventsUtility.activityParametersDictionary(
+      forEvent: "event",
+      shouldAccessAdvertisingID: false,
+      userID: nil,
+      userData: nil
+    )
+
+    XCTAssertNil(
+      parameters["vendor_id"],
+      "Parameters should not include the identifier for vendor unless the server configuration enables it"
     )
   }
 

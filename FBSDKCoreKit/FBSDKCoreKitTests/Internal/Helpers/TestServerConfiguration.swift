@@ -29,6 +29,7 @@ final class TestServerConfiguration: _ServerConfiguration {
       loginTooltipText: nil,
       defaultShareMode: nil,
       advertisingIDEnabled: false,
+      vendorIDEnabled: false,
       implicitLoggingEnabled: false,
       implicitPurchaseLoggingEnabled: false,
       codelessEventsEnabled: false,

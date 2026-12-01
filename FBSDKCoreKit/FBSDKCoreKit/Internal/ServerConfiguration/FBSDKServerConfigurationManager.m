@@ -70,6 +70,7 @@ typedef NS_OPTIONS(NSUInteger, FBSDKServerConfigurationManagerAppEventsFeatures)
   FBSDKServerConfigurationManagerAppEventsFeaturesImplicitPurchaseLoggingEnabled = 1 << 1,
   FBSDKServerConfigurationManagerAppEventsFeaturesCodelessEventsTriggerEnabled = 1 << 5,
   FBSDKServerConfigurationManagerAppEventsFeaturesUninstallTrackingEnabled = 1 << 7,
+  FBSDKServerConfigurationManagerAppEventsFeaturesVendorIDEnabled = 1 << 17,
 };
 
 - (instancetype)init
@@ -207,6 +208,7 @@ typedef NS_OPTIONS(NSUInteger, FBSDKServerConfigurationManagerAppEventsFeatures)
     NSDictionary<NSString *, id> *resultDictionary = [FBSDKTypeUtility dictionaryValue:result];
     NSUInteger appEventsFeatures = [FBSDKTypeUtility unsignedIntegerValue:resultDictionary[FBSDK_SERVER_CONFIGURATION_APP_EVENTS_FEATURES_FIELD]];
     BOOL advertisingIDEnabled = (appEventsFeatures & FBSDKServerConfigurationManagerAppEventsFeaturesAdvertisingIDEnabled) != 0;
+    BOOL vendorIDEnabled = (appEventsFeatures & FBSDKServerConfigurationManagerAppEventsFeaturesVendorIDEnabled) != 0;
     BOOL implicitPurchaseLoggingEnabled = (appEventsFeatures & FBSDKServerConfigurationManagerAppEventsFeaturesImplicitPurchaseLoggingEnabled) != 0;
     BOOL codelessEventsEnabled = (appEventsFeatures & FBSDKServerConfigurationManagerAppEventsFeaturesCodelessEventsTriggerEnabled) != 0;
     BOOL uninstallTrackingEnabled = (appEventsFeatures & FBSDKServerConfigurationManagerAppEventsFeaturesUninstallTrackingEnabled) != 0;
@@ -250,6 +252,7 @@ typedef NS_OPTIONS(NSUInteger, FBSDKServerConfigurationManagerAppEventsFeatures)
                                                                                    loginTooltipText:loginTooltipText
                                                                                    defaultShareMode:defaultShareMode
                                                                                advertisingIDEnabled:advertisingIDEnabled
+                                                                                    vendorIDEnabled:vendorIDEnabled
                                                                              implicitLoggingEnabled:implicitLoggingEnabled
                                                                      implicitPurchaseLoggingEnabled:implicitPurchaseLoggingEnabled
                                                                               codelessEventsEnabled:codelessEventsEnabled

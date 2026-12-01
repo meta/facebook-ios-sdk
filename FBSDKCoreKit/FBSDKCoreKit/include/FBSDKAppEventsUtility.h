@@ -14,6 +14,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@protocol FBSDKServerConfigurationProviding;
+
 /**
  Internal type exposed to facilitate transition to Swift.
  API Subject to change or removal without warning. Do not use.
@@ -38,6 +40,7 @@ NS_SWIFT_NAME(_AppEventsUtility)
 @property (nullable, nonatomic) id<FBSDKInternalUtility> internalUtility;
 @property (nullable, nonatomic) id<FBSDKErrorCreating> errorFactory;
 @property (nullable, nonatomic) id<FBSDKDataPersisting> dataStore;
+@property (nullable, nonatomic) id<FBSDKServerConfigurationProviding> serverConfigurationProvider;
 
 - (BOOL)isSensitiveUserData:(NSString *)text;
 - (BOOL)isStandardEvent:(nullable NSString *)event;
@@ -49,7 +52,8 @@ NS_SWIFT_NAME(_AppEventsUtility)
                                     internalUtility:(id<FBSDKInternalUtility>)internalUtility
                                        errorFactory:(id<FBSDKErrorCreating>)errorFactory
                                           dataStore:(id<FBSDKDataPersisting>)dataStore
-NS_SWIFT_NAME(configure(appEventsConfigurationProvider:deviceInformationProvider:settings:internalUtility:errorFactory:dataStore:));
+                        serverConfigurationProvider:(id<FBSDKServerConfigurationProviding>)serverConfigurationProvider
+NS_SWIFT_NAME(configure(appEventsConfigurationProvider:deviceInformationProvider:settings:internalUtility:errorFactory:dataStore:serverConfigurationProvider:));
 // UNCRUSTIFY_FORMAT_ON
 
 #if DEBUG

@@ -88,6 +88,7 @@ NS_SWIFT_NAME(_ServerConfiguration)
                 loginTooltipText:(nullable NSString *)loginTooltipText
                 defaultShareMode:(nullable NSString *)defaultShareMode
             advertisingIDEnabled:(BOOL)advertisingIDEnabled
+                 vendorIDEnabled:(BOOL)vendorIDEnabled
           implicitLoggingEnabled:(BOOL)implicitLoggingEnabled
   implicitPurchaseLoggingEnabled:(BOOL)implicitPurchaseLoggingEnabled
            codelessEventsEnabled:(BOOL)codelessEventsEnabled
@@ -112,6 +113,7 @@ NS_SWIFT_NAME(_ServerConfiguration)
   NS_DESIGNATED_INITIALIZER;
 
 @property (nonatomic, readonly, getter = isAdvertisingIDEnabled, assign) BOOL advertisingIDEnabled;
+@property (nonatomic, readonly, getter = isVendorIDEnabled, assign) BOOL vendorIDEnabled;
 @property (nonatomic, readonly, copy) NSString *appID;
 @property (nullable, nonatomic, readonly, copy) NSString *appName;
 @property (nonatomic, readonly, getter = isDefaults, assign) BOOL defaults;

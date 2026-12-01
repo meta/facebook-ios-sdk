@@ -41,6 +41,7 @@
 #define FBSDK_SERVER_CONFIGURATION_TRACK_UNINSTALL_ENABLED_KEY @"trackAppUninstallEnabled"
 #define FBSDK_SERVER_CONFIGURATION_PROTECTED_MODE_RULES @"protectedModeRules"
 #define FBSDK_SERVER_CONFIGURATION_MIGRATED_AUTO_LOG_VALUES_KEY @"migratedAutoLogValues"
+#define FBSDK_SERVER_CONFIGURATION_VENDOR_ID_ENABLED_KEY @"vendorIDEnabled"
 
 #pragma mark - Dialog Names
 
@@ -79,6 +80,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
                 loginTooltipText:(NSString *)loginTooltipText
                 defaultShareMode:(NSString *)defaultShareMode
             advertisingIDEnabled:(BOOL)advertisingIDEnabled
+                 vendorIDEnabled:(BOOL)vendorIDEnabled
           implicitLoggingEnabled:(BOOL)implicitLoggingEnabled
   implicitPurchaseLoggingEnabled:(BOOL)implicitPurchaseLoggingEnabled
            codelessEventsEnabled:(BOOL)codelessEventsEnabled
@@ -108,6 +110,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
     _loginTooltipText = [loginTooltipText copy];
     _defaultShareMode = [defaultShareMode copy];
     _advertisingIDEnabled = advertisingIDEnabled;
+    _vendorIDEnabled = vendorIDEnabled;
     _implicitLoggingEnabled = implicitLoggingEnabled;
     _implicitPurchaseLoggingEnabled = implicitPurchaseLoggingEnabled;
     _codelessEventsEnabled = codelessEventsEnabled;
@@ -157,6 +160,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
                                                                  loginTooltipText:nil
                                                                  defaultShareMode:nil
                                                              advertisingIDEnabled:NO
+                                                                  vendorIDEnabled:NO
                                                            implicitLoggingEnabled:NO
                                                    implicitPurchaseLoggingEnabled:NO
                                                             codelessEventsEnabled:NO
@@ -229,6 +233,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
   NSString *defaultShareMode = [decoder decodeObjectOfClass:NSString.class
                                                      forKey:FBSDK_SERVER_CONFIGURATION_DEFAULT_SHARE_MODE_KEY];
   BOOL advertisingIDEnabled = [decoder decodeBoolForKey:FBSDK_SERVER_CONFIGURATION_ADVERTISING_ID_ENABLED_KEY];
+  BOOL vendorIDEnabled = [decoder decodeBoolForKey:FBSDK_SERVER_CONFIGURATION_VENDOR_ID_ENABLED_KEY];
   BOOL implicitLoggingEnabled = [decoder decodeBoolForKey:FBSDK_SERVER_CONFIGURATION_IMPLICIT_LOGGING_ENABLED_KEY];
   BOOL implicitPurchaseLoggingEnabled =
   [decoder decodeBoolForKey:FBSDK_SERVER_CONFIGURATION_IMPLICIT_PURCHASE_LOGGING_ENABLED_KEY];
@@ -284,6 +289,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
                                                            loginTooltipText:loginTooltipText
                                                            defaultShareMode:defaultShareMode
                                                        advertisingIDEnabled:advertisingIDEnabled
+                                                            vendorIDEnabled:vendorIDEnabled
                                                      implicitLoggingEnabled:implicitLoggingEnabled
                                              implicitPurchaseLoggingEnabled:implicitPurchaseLoggingEnabled
                                                       codelessEventsEnabled:codelessEventsEnabled
@@ -313,6 +319,7 @@ const NSInteger FBSDKServerConfigurationVersion = 3;
 - (void)encodeWithCoder:(NSCoder *)encoder
 {
   [encoder encodeBool:_advertisingIDEnabled forKey:FBSDK_SERVER_CONFIGURATION_ADVERTISING_ID_ENABLED_KEY];
+  [encoder encodeBool:_vendorIDEnabled forKey:FBSDK_SERVER_CONFIGURATION_VENDOR_ID_ENABLED_KEY];
   [encoder encodeObject:_appID forKey:FBSDK_SERVER_CONFIGURATION_APP_ID_KEY];
   [encoder encodeObject:_appName forKey:FBSDK_SERVER_CONFIGURATION_APP_NAME_KEY];
   [encoder encodeObject:_defaultShareMode forKey:FBSDK_SERVER_CONFIGURATION_DEFAULT_SHARE_MODE_KEY];

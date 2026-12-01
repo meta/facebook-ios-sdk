@@ -35,6 +35,7 @@ final class ServerConfigurationManagerTests: XCTestCase {
 
   override func tearDown() {
     _ServerConfigurationManager.shared.reset()
+    UserDefaults.standard.removeObject(forKey: storedConfigurationKey)
     connection = nil
     requestFactory = nil
     connectionFactory = nil
@@ -175,7 +176,42 @@ final class ServerConfigurationManagerTests: XCTestCase {
     }
   }
 
+  func testParsingVendorIDEnabledFromAppEventsFeatures() throws {
+    _ServerConfigurationManager.shared.processLoadRequestResponse(
+      [RawServerConfigurationResponseFixtures.Keys.appEventsFeatureBitmask: 1 << 17],
+      error: nil,
+      appID: name
+    )
+
+    XCTAssertTrue(
+      try storedConfiguration().isVendorIDEnabled,
+      "Should enable the vendor identifier when the app events features include its bit"
+    )
+  }
+
+  func testParsingVendorIDDisabledFromAppEventsFeatures() throws {
+    _ServerConfigurationManager.shared.processLoadRequestResponse(
+      [RawServerConfigurationResponseFixtures.Keys.appEventsFeatureBitmask: 1 << 0 | 1 << 16],
+      error: nil,
+      appID: name
+    )
+
+    XCTAssertFalse(
+      try storedConfiguration().isVendorIDEnabled,
+      "Should not enable the vendor identifier when only other app events feature bits are set"
+    )
+  }
+
   // MARK: - Helpers
+
+  var storedConfigurationKey: String {
+    "com.facebook.sdk:serverConfiguration\(name)"
+  }
+
+  func storedConfiguration() throws -> _ServerConfiguration {
+    let data = try XCTUnwrap(UserDefaults.standard.data(forKey: storedConfigurationKey))
+    return try XCTUnwrap(NSKeyedUnarchiver.unarchivedObject(ofClass: _ServerConfiguration.self, from: data))
+  }
 
   func assertEqualRawDialogConfigurations(
     _ actual: [String: Any],

@@ -149,7 +149,8 @@ private extension CoreKitConfigurator {
       settings: components.settings,
       internalUtility: components.internalUtility,
       errorFactory: components.errorFactory,
-      dataStore: components.defaultDataStore
+      dataStore: components.defaultDataStore,
+      serverConfigurationProvider: components.serverConfigurationProvider
     )
   }
 

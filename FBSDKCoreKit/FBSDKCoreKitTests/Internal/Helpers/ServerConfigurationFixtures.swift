@@ -28,6 +28,10 @@ final class ServerConfigurationFixtures: NSObject {
     if dict["advertisingIDEnabled"] != nil {
       advertisingIDEnabled = dict["advertisingIDEnabled"] as? Int != 0
     }
+    var vendorIDEnabled = defaultConfiguration.isVendorIDEnabled
+    if dict["vendorIDEnabled"] != nil {
+      vendorIDEnabled = dict["vendorIDEnabled"] as? Int != 0
+    }
     var implicitLoggingEnabled = defaultConfiguration.isImplicitLoggingSupported
     if dict["implicitLoggingEnabled"] != nil {
       implicitLoggingEnabled = dict["implicitLoggingEnabled"] as? Int != 0
@@ -98,6 +102,7 @@ final class ServerConfigurationFixtures: NSObject {
       loginTooltipText: loginTooltipText,
       defaultShareMode: defaultShareMode,
       advertisingIDEnabled: advertisingIDEnabled,
+      vendorIDEnabled: vendorIDEnabled,
       implicitLoggingEnabled: implicitLoggingEnabled,
       implicitPurchaseLoggingEnabled: implicitPurchaseLoggingEnabled,
       codelessEventsEnabled: codelessEventsEnabled,

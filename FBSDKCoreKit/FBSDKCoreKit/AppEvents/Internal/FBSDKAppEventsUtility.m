@@ -58,6 +58,7 @@ static FBSDKAppEventsUtility *_shared;
                                     internalUtility:(id<FBSDKInternalUtility>)internalUtility
                                        errorFactory:(id<FBSDKErrorCreating>)errorFactory
                                           dataStore:(id<FBSDKDataPersisting>)dataStore
+                        serverConfigurationProvider:(id<FBSDKServerConfigurationProviding>)serverConfigurationProvider
 {
   self.appEventsConfigurationProvider = appEventsConfigurationProvider;
   self.deviceInformationProvider = deviceInformationProvider;
@@ -65,6 +66,7 @@ static FBSDKAppEventsUtility *_shared;
   self.internalUtility = internalUtility;
   self.errorFactory = errorFactory;
   self.dataStore = dataStore;
+  self.serverConfigurationProvider = serverConfigurationProvider;
 }
 
 - (NSMutableDictionary<NSString *, NSString *> *)activityParametersDictionaryForEvent:(NSString *)eventCategory
@@ -80,6 +82,12 @@ static FBSDKAppEventsUtility *_shared;
   }
 
   [FBSDKTypeUtility dictionary:parameters setObject:[FBSDKBasicUtility anonymousID] forKey:FBSDK_APPEVENTSUTILITY_ANONYMOUSID_KEY];
+  // Unlike advertiser_id, vendor_id (identifierForVendor) is deliberately not gated on shouldAccessAdvertisingID:
+  // it is not the advertising identifier, and like anon_id it is scoped to the app's vendor. The server
+  // configuration turns its collection on per app.
+  if (self.serverConfigurationProvider.cachedServerConfiguration.isVendorIDEnabled) {
+    [FBSDKTypeUtility dictionary:parameters setObject:UIDevice.currentDevice.identifierForVendor.UUIDString forKey:@"vendor_id"];
+  }
 
   FBSDKAdvertisingTrackingStatus advertisingTrackingStatus = self.settings.advertisingTrackingStatus;
   if (advertisingTrackingStatus != FBSDKAdvertisingTrackingUnspecified || [[FBSDKDomainHandler sharedInstance] isDomainHandlingEnabled]) {
@@ -538,6 +546,7 @@ static FBSDKAppEventsUtility *_shared;
   self.internalUtility = nil;
   self.errorFactory = nil;
   self.dataStore = nil;
+  self.serverConfigurationProvider = nil;
   self.cachedAdvertiserIdentifierManager = nil;
 }
 

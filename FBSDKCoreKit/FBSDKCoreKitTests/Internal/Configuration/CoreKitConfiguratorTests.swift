@@ -487,6 +487,10 @@ final class CoreKitConfiguratorTests: XCTestCase {
       _AppEventsUtility.shared.dataStore,
       "_AppEventsUtility should not have an data store by default"
     )
+    XCTAssertNil(
+      _AppEventsUtility.shared.serverConfigurationProvider,
+      "_AppEventsUtility should not have a server configuration provider by default"
+    )
 
     configurator.performConfiguration()
 
@@ -519,6 +523,11 @@ final class CoreKitConfiguratorTests: XCTestCase {
       _AppEventsUtility.shared.dataStore,
       components.defaultDataStore,
       "_AppEventsUtility should be configured with the data store"
+    )
+    XCTAssertIdentical(
+      _AppEventsUtility.shared.serverConfigurationProvider,
+      components.serverConfigurationProvider,
+      "_AppEventsUtility should be configured with the server configuration provider"
     )
   }
 

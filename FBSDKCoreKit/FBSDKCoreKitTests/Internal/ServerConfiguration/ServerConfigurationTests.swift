@@ -56,6 +56,21 @@ final class ServerConfigurationTests: XCTestCase {
     )
   }
 
+  func testCreatingWithDefaultVendorIDEnabled() {
+    XCTAssertFalse(
+      configuration.isVendorIDEnabled,
+      "Vendor identifier enabled should default to false"
+    )
+  }
+
+  func testCreatingWithKnownVendorIDEnabled() {
+    configuration = Fixtures.configuration(withDictionary: ["vendorIDEnabled": true])
+    XCTAssertTrue(
+      configuration.isVendorIDEnabled,
+      "Vendor identifier enabled should be settable"
+    )
+  }
+
   func testCreatingWithDefaultImplicitPurchaseLoggingEnabled() {
     XCTAssertFalse(
       configuration.isImplicitPurchaseLoggingSupported,
@@ -547,6 +562,7 @@ final class ServerConfigurationTests: XCTestCase {
       loginTooltipText: nil,
       defaultShareMode: mutableDefaultShareMode as String,
       advertisingIDEnabled: false,
+      vendorIDEnabled: false,
       implicitLoggingEnabled: false,
       implicitPurchaseLoggingEnabled: false,
       codelessEventsEnabled: false,
@@ -615,6 +631,7 @@ final class ServerConfigurationTests: XCTestCase {
       "loginTooltipText": "loginTooltipText",
       "defaultShareMode": "defaultShareMode",
       "advertisingIDEnabled": true,
+      "vendorIDEnabled": true,
       "implicitLoggingEnabled": true,
       "implicitPurchaseLoggingEnabled": true,
       "codelessEventsEnabled": true,
@@ -645,6 +662,7 @@ final class ServerConfigurationTests: XCTestCase {
 
     // Test Codable Properties
     XCTAssertEqual(decodedObject.isAdvertisingIDEnabled, object.isAdvertisingIDEnabled, .isCodable)
+    XCTAssertEqual(decodedObject.isVendorIDEnabled, object.isVendorIDEnabled, .isCodable)
     XCTAssertEqual(decodedObject.appID, object.appID, .isCodable)
     XCTAssertEqual(decodedObject.appName, object.appName, .isCodable)
     XCTAssertEqual(decodedObject.defaultShareMode, object.defaultShareMode, .isCodable)
