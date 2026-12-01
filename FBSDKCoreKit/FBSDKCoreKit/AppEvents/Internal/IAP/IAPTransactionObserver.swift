@@ -21,6 +21,7 @@ final class IAPTransactionObserver: NSObject {
   private var isObservingStoreKit1Transactions = false
   private var isObservingStoreKit2Transactions = false
   private var isProcessingNewTransactions = false
+  private var callersAwaitingNextPass: [CheckedContinuation<Void, Never>] = []
   private var anyTransactionListenerTask: Any?
   private var observationTime: UInt64 = IAPConstants.defaultIAPObservationTime
   private var releaseDate: Date
@@ -98,24 +99,50 @@ extension IAPTransactionObserver {
     IAPTransactionCache.shared.hasRestoredPurchases = true
   }
 
+  /// Observes new transactions. Only one pass over the transactions runs at a time. A caller that arrives while a
+  /// pass is running waits for one more pass that starts after its call, so it does not return until every
+  /// transaction made before its call has been observed. Concurrent callers share that follow-up pass.
   func observeNewTransactions() async {
     guard isObservingStoreKit2Transactions else {
       return
     }
-    var alreadyProcessing = false
-    synchronized(self) {
-      alreadyProcessing = isProcessingNewTransactions
-      if !alreadyProcessing {
-        isProcessingNewTransactions = true
+    var shouldRunPasses = false
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      synchronized(self) {
+        if isProcessingNewTransactions {
+          callersAwaitingNextPass.append(continuation)
+        } else {
+          isProcessingNewTransactions = true
+          shouldRunPasses = true
+          continuation.resume()
+        }
       }
     }
-    guard !alreadyProcessing else {
+    guard shouldRunPasses else {
       return
     }
-    defer {
+    var callersAwaitingThisPass: [CheckedContinuation<Void, Never>] = []
+    while true {
+      await processNewTransactions()
+      callersAwaitingThisPass.forEach { $0.resume() }
+      var hasCallersAwaitingNextPass = false
       synchronized(self) {
-        isProcessingNewTransactions = false
+        callersAwaitingThisPass = callersAwaitingNextPass
+        callersAwaitingNextPass = []
+        hasCallersAwaitingNextPass = !callersAwaitingThisPass.isEmpty
+        if !hasCallersAwaitingNextPass {
+          isProcessingNewTransactions = false
+        }
       }
+      if !hasCallersAwaitingNextPass {
+        return
+      }
+    }
+  }
+
+  private func processNewTransactions() async {
+    guard isObservingStoreKit2Transactions else {
+      return
     }
     let newTransactions = await Transaction.getNewCandidateTransactions().sorted { lhs, rhs in
       lhs.iapTransaction.transaction.purchaseDate < rhs.iapTransaction.transaction.purchaseDate
@@ -242,7 +269,13 @@ extension IAPTransactionObserver {
   func reset() {
     stopObserving()
     isObservingStoreKit2Transactions = false
-    isProcessingNewTransactions = false
+    var waitingCallers: [CheckedContinuation<Void, Never>] = []
+    synchronized(self) {
+      isProcessingNewTransactions = false
+      waitingCallers = callersAwaitingNextPass
+      callersAwaitingNextPass = []
+    }
+    waitingCallers.forEach { $0.resume() }
     anyTransactionListenerTask = nil
     observationTime = IAPConstants.defaultIAPObservationTime
     releaseDate = Self.getReleaseDate()

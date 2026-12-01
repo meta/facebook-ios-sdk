@@ -160,6 +160,50 @@ extension IAPTransactionObserverTests {
     await fulfillment(of: [expectation], timeout: 20.0)
   }
 
+  func testObserveNewTransactionsDuringAnotherObservationWaitsForAFollowUpObservation() async throws {
+    // Uses a single purchase: StoreKit's test environment can stop completing later purchases in a test run.
+    IAPTransactionCache.shared.newCandidatesDate = Date()
+    IAPTransactionCache.shared.hasRestoredPurchases = true
+    IAPTransactionObserver.shared.startObserving()
+    // Let the polling loop's initial observation, which finds nothing, finish before purchasing.
+    await IAPTransactionObserver.shared.observeNewTransactions()
+    TestIAPTransactionLogger.holdNewTransactionLogging()
+    defer {
+      TestIAPTransactionLogger.releaseNewTransactionLogging()
+      IAPTransactionObserver.shared.stopObserving()
+    }
+    let products = try await Product.products(for: [Self.ProductIdentifiers.nonConsumableProduct1.rawValue])
+    let product = try XCTUnwrap(products.first, "No configured StoreKit product")
+    let result = try await product.purchase()
+    guard case let .success(verification) = result else { throw StoreKitTestCaseError.purchaseFailed }
+    if case let .unverified(_, error) = verification { throw error }
+    let transaction = try getIAPTransactionForPurchaseResult(result: result)
+    try await finishTestTransaction(transaction.transaction)
+    // The first observation finds the transaction and is suspended while logging it.
+    let firstObservation = Task {
+      await IAPTransactionObserver.shared.observeNewTransactions()
+    }
+    let didStartFirstObservation = await waitUntil { TestIAPTransactionLogger.heldNewTransactionCount == 1 }
+    XCTAssertTrue(didStartFirstObservation)
+
+    let secondObservationReturned = TestFlag()
+    let secondObservation = Task {
+      await IAPTransactionObserver.shared.observeNewTransactions()
+      secondObservationReturned.set()
+    }
+    try await Task.sleep(nanoseconds: 300_000_000)
+    XCTAssertFalse(
+      secondObservationReturned.isSet,
+      "A caller should not return while an observation that started before its call is still running"
+    )
+    TestIAPTransactionLogger.releaseNewTransactionLogging()
+    await secondObservation.value
+    await firstObservation.value
+
+    let loggedTransactionIDs = TestIAPTransactionLogger.newStoreKit2Transactions.map(\.transaction.id)
+    XCTAssertEqual(loggedTransactionIDs, [transaction.transaction.id], "The transaction should be logged once")
+  }
+
   func testObserveEmptyNewTransactions() async {
     let now = Date()
     IAPTransactionCache.shared.hasRestoredPurchases = true
@@ -362,5 +406,37 @@ extension IAPTransactionObserverTests {
     ]
     IAPTransactionObserver.shared.paymentQueue(queue, updatedTransactions: transactions)
     XCTAssertEqual(TestIAPTransactionLogger.storeKit1Transactions.count, 4)
+  }
+}
+
+// MARK: - Helpers
+
+private final class TestFlag {
+  private let lock = NSLock()
+  private var value = false
+
+  var isSet: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return value
+  }
+
+  func set() {
+    lock.lock()
+    value = true
+    lock.unlock()
+  }
+}
+
+extension IAPTransactionObserverTests {
+  private func waitUntil(timeout: TimeInterval = 10, _ condition: @escaping () -> Bool) async -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      if condition() {
+        return true
+      }
+      try? await Task.sleep(nanoseconds: 10_000_000)
+    }
+    return condition()
   }
 }
