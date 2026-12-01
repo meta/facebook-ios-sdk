@@ -113,6 +113,19 @@ NS_SWIFT_NAME(BasicUtility)
 + (nullable NSData *)gzip:(NSData *)data;
 
 + (NSString *)anonymousID;
+
+/**
+ Marks the point at which earlier SDK versions would have created the anonymous ID on first launch.
+ Reads of the anonymous ID by other SDKs after this point are not early.
+ */
++ (void)markLegacyAnonymousIDWritePoint;
+
+/**
+ Whether another SDK read the anonymous ID on the launch that created it, before earlier SDK versions
+ would have created it.
+ */
++ (BOOL)anonymousIDWasReadEarly;
+
 + (NSString *)persistenceFilePath:(NSString *)filename;
 + (nullable NSString *)SHA256Hash:(nullable NSObject *)input;
 

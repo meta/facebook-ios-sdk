@@ -1266,6 +1266,36 @@ final class AppEventsTests: XCTestCase {
     )
   }
 
+  func testPublishInstallReportsEarlyAnonymousIDRead() throws {
+    let earlyReadKey = "com.facebook.sdk:anonIDEarlyRead"
+    UserDefaults.standard.set(true, forKey: earlyReadKey)
+    defer { UserDefaults.standard.removeObject(forKey: earlyReadKey) }
+
+    let request = try XCTUnwrap(publishInstallAndCaptureRequest())
+
+    XCTAssertEqual(
+      request.parameters["anon_id_early_read"] as? String,
+      "1",
+      "The install should report that another SDK read the anonymous ID early"
+    )
+  }
+
+  func testPublishInstallOmitsEarlyAnonymousIDReadWhenNotRead() throws {
+    UserDefaults.standard.removeObject(forKey: "com.facebook.sdk:anonIDEarlyRead")
+
+    let request = try XCTUnwrap(publishInstallAndCaptureRequest())
+
+    XCTAssertNil(request.parameters["anon_id_early_read"])
+  }
+
+  private func publishInstallAndCaptureRequest() -> TestGraphRequest? {
+    TestGateKeeperManager.setGateKeeperValue(key: "app_events_killswitch", value: false)
+    appEvents.publishInstall()
+    appEventsConfigurationProvider.firstCapturedBlock?()
+    serverConfigurationProvider.capturedCompletionBlock?(nil, nil)
+    return graphRequestFactory.capturedRequests.first
+  }
+
   // MARK: - Tests for Kill Switch
 
   func testAppEventsKillSwitchDisabled() throws {

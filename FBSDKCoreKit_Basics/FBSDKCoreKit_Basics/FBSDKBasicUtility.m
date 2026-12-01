@@ -18,7 +18,26 @@
 
 static NSString *const FBSDK_BASICUTILITY_ANONYMOUSIDFILENAME = @"com-facebook-sdk-PersistedAnonymousID.json";
 static NSString *const FBSDK_BASICUTILITY_ANONYMOUSID_KEY = @"anon_id";
+static NSString *const FBSDK_BASICUTILITY_ANONYMOUSIDEARLYREAD_KEY = @"com.facebook.sdk:anonIDEarlyRead";
 static os_unfair_lock g_anonymousIDLock = OS_UNFAIR_LOCK_INIT;
+
+// Early read detection. On the launch that creates the anonymous ID, reads of it by other SDKs are tracked until
+// the point where earlier SDK versions would have created it. Such a read is "early": it only succeeds because the
+// ID is now created at load time.
+static BOOL g_anonymousIDCreatedThisLaunch = NO; // Guarded by g_anonymousIDLock
+static BOOL g_isTrackingEarlyAnonymousIDReads = NO; // Accessed with __atomic builtins
+static __thread BOOL g_isReadingAnonymousIDInternally = NO;
+
+@interface FBSDKBasicUtility ()
+
++ (void)recordEarlyAnonymousIDRead;
+
+@end
+
+static BOOL FBSDKIsTrackingEarlyAnonymousIDReads(void)
+{
+  return __atomic_load_n(&g_isTrackingEarlyAnonymousIDReads, __ATOMIC_ACQUIRE);
+}
 
 void fb_dispatch_on_main_thread(dispatch_block_t block)
 {
@@ -308,14 +327,19 @@ NS_ASSUME_NONNULL_END
 + (void)load
 {
   [self.class persistNewAnonymousIDIfNeeded];
+  [self.class startTrackingEarlyAnonymousIDReadsIfCreatedThisLaunch];
 }
 
 + (NSString *)anonymousID
 {
+  // Earlier SDK versions created the anonymous ID the first time this was called, so this is a legacy write point.
+  // Callers of this method are not recorded as early readers: earlier SDK versions would have served them too.
+  [self.class markLegacyAnonymousIDWritePoint];
+
   // Grab previously written anonymous ID and, if none have been generated, create and
   // persist a new one which will remain associated with this app.
   os_unfair_lock_lock(&g_anonymousIDLock);
-  NSString *result = [self.class retrievePersistedAnonymousID];
+  NSString *result = [self.class readPersistedAnonymousID];
   if (!result) {
     result = [self.class generateAnonymousID];
     [self.class persistAnonymousID:result];
@@ -329,9 +353,54 @@ NS_ASSUME_NONNULL_END
   os_unfair_lock_lock(&g_anonymousIDLock);
   if (![self.class anonymousIDFileExists]) {
     [self.class persistAnonymousID:[self.class generateAnonymousID]];
+    g_anonymousIDCreatedThisLaunch = YES;
   }
   os_unfair_lock_unlock(&g_anonymousIDLock);
 }
+
++ (void)markLegacyAnonymousIDWritePoint
+{
+  __atomic_store_n(&g_isTrackingEarlyAnonymousIDReads, NO, __ATOMIC_RELEASE);
+}
+
++ (BOOL)anonymousIDWasReadEarly
+{
+  return [NSUserDefaults.standardUserDefaults boolForKey:FBSDK_BASICUTILITY_ANONYMOUSIDEARLYREAD_KEY];
+}
+
++ (void)startTrackingEarlyAnonymousIDReadsIfCreatedThisLaunch
+{
+  os_unfair_lock_lock(&g_anonymousIDLock);
+  BOOL createdThisLaunch = g_anonymousIDCreatedThisLaunch;
+  os_unfair_lock_unlock(&g_anonymousIDLock);
+  if (!createdThisLaunch) {
+    return;
+  }
+  __atomic_store_n(&g_isTrackingEarlyAnonymousIDReads, YES, __ATOMIC_RELEASE);
+}
+
++ (void)recordEarlyAnonymousIDRead
+{
+  os_unfair_lock_lock(&g_anonymousIDLock);
+  // Re-check under the lock: the legacy write point may have passed since the caller checked.
+  if (FBSDKIsTrackingEarlyAnonymousIDReads()
+      && ![NSUserDefaults.standardUserDefaults boolForKey:FBSDK_BASICUTILITY_ANONYMOUSIDEARLYREAD_KEY]) {
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:FBSDK_BASICUTILITY_ANONYMOUSIDEARLYREAD_KEY];
+  }
+  os_unfair_lock_unlock(&g_anonymousIDLock);
+}
+
+#if DEBUG
++ (void)resetEarlyAnonymousIDReadStateForTesting
+{
+  __atomic_store_n(&g_isTrackingEarlyAnonymousIDReads, NO, __ATOMIC_RELEASE);
+  os_unfair_lock_lock(&g_anonymousIDLock);
+  g_anonymousIDCreatedThisLaunch = NO;
+  os_unfair_lock_unlock(&g_anonymousIDLock);
+  [NSUserDefaults.standardUserDefaults removeObjectForKey:FBSDK_BASICUTILITY_ANONYMOUSIDEARLYREAD_KEY];
+}
+
+#endif
 
 + (NSString *)generateAnonymousID
 {
@@ -346,12 +415,27 @@ NS_ASSUME_NONNULL_END
   return [NSFileManager.defaultManager fileExistsAtPath:file];
 }
 
+// Other SDKs call this method through reflection to read the anonymous ID, so each call is a read to track.
+// The SDK itself reads through readPersistedAnonymousID instead.
 + (NSString *)retrievePersistedAnonymousID
 {
+  if (FBSDKIsTrackingEarlyAnonymousIDReads() && !g_isReadingAnonymousIDInternally) {
+    [self.class recordEarlyAnonymousIDRead];
+  }
+  return [self.class readPersistedAnonymousID];
+}
+
++ (nullable NSString *)readPersistedAnonymousID
+{
   NSString *file = [self.class persistenceFilePath:FBSDK_BASICUTILITY_ANONYMOUSIDFILENAME];
+  // The SDK's own read must not be recorded as an early read. It also runs under g_anonymousIDLock, which
+  // recording would take again.
+  BOOL wasReadingInternally = g_isReadingAnonymousIDInternally;
+  g_isReadingAnonymousIDInternally = YES;
   NSString *content = [[NSString alloc] initWithContentsOfFile:file
                                                       encoding:NSASCIIStringEncoding
                                                          error:nil];
+  g_isReadingAnonymousIDInternally = wasReadingInternally;
   NSDictionary<NSString *, id> *results = [FBSDKBasicUtility objectForJSONString:content error:NULL];
   return results[FBSDK_BASICUTILITY_ANONYMOUSID_KEY];
 }

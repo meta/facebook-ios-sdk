@@ -152,6 +152,10 @@ static BOOL g_hasLoggedManualImplicitLoggingWarning = NO;
 {
   if (self == FBSDKAppEvents.class) {
     g_overrideAppID = [[NSBundle.mainBundle objectForInfoDictionaryKey:FBSDKAppEventsOverrideAppIDBundleKey] copy];
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^(void) {
+      // Earlier SDK versions created the anonymous ID here. Reads by other SDKs after this point are not early.
+      [FBSDKBasicUtility markLegacyAnonymousIDWritePoint];
+    });
   }
 }
 
@@ -908,9 +912,13 @@ static BOOL g_hasLoggedManualImplicitLoggingWarning = NO;
                                                                                                                userData:[self getUserData]];
       [self appendInstallTimestamp:params];
       [self.capiReporter recordEvent:params];
+      NSMutableDictionary<NSString *, NSString *> *installParams = [params mutableCopy];
+      if ([FBSDKBasicUtility anonymousIDWasReadEarly]) {
+        [FBSDKTypeUtility dictionary:installParams setObject:@"1" forKey:@"anon_id_early_read"];
+      }
       NSString *path = [NSString stringWithFormat:@"%@/activities", appID];
       id<FBSDKGraphRequest> request = [self.graphRequestFactory createGraphRequestWithGraphPath:path
-                                                                                     parameters:params
+                                                                                     parameters:installParams
                                                                                     tokenString:nil
                                                                                      HTTPMethod:FBSDKHTTPMethodPOST
                                                                                           flags:FBSDKGraphRequestFlagDoNotInvalidateTokenOnError | FBSDKGraphRequestFlagDisableErrorRecovery
