@@ -13,6 +13,8 @@ final class IAPDedupeProcessor: _IAPDedupeProcessing {
   private var manuallyLoggedEvents: [DedupableEvent] = []
   private var implicitlyLoggedEvents: [DedupableEvent] = []
   private var timer: Timer?
+  private var recentManualEvents: [DedupableEvent] = []
+  private var recentImplicitEvents: [DedupableEvent] = []
 
   private static let dateFormatter = DateFormatter()
   private static var valueToSumKey = "_valueToSum"
@@ -257,29 +259,7 @@ extension IAPDedupeProcessor {
       }
       implicitEvents[implicitIndex] = implicitEvent
     }
-    for implicitEvent in implicitEvents {
-      dependencies.eventLogger.doLogEvent(
-        implicitEvent.eventName,
-        valueToSum: implicitEvent.valueToSum,
-        parameters: implicitEvent.parameters?.appEventParameterKeys,
-        isImplicitlyLogged: implicitEvent.isImplicitEvent,
-        accessToken: implicitEvent.accessToken,
-        operationalParameters: implicitEvent.operationalParameters?.appOperationalDataParameterKeys
-      )
-    }
-    for manualEvent in manualEvents {
-      dependencies.eventLogger.doLogEvent(
-        manualEvent.eventName,
-        valueToSum: manualEvent.valueToSum,
-        parameters: manualEvent.parameters?.appEventParameterKeys,
-        isImplicitlyLogged: manualEvent.isImplicitEvent,
-        accessToken: manualEvent.accessToken,
-        operationalParameters: manualEvent.operationalParameters?.appOperationalDataParameterKeys
-      )
-    }
-    if dependencies.eventLogger.flushBehavior != .explicitOnly {
-      dependencies.eventLogger.flush(for: .eagerlyFlushingEvent)
-    }
+    log(implicitEvents + manualEvents)
   }
 
   class func areDuplicates(
@@ -338,6 +318,100 @@ extension IAPDedupeProcessor {
       manuallyLoggedEvents = []
     }
     Self.performDedup(implicitEvents: &implicitEvents, manualEvents: &manualEvents)
+  }
+
+  /// Drops logged events that can no longer pair with a new event because they are outside the dedupe window.
+  /// Events are kept for twice the window, because the follow-up observation at the end of the window can queue
+  /// behind other observations before it finds a twin. Pairing itself still requires the two events to be within
+  /// the window.
+  private func removeExpiredRecentEvents() {
+    let retention = Self.dedupWindow * 2
+    let cutoff = TimeInterval(_AppEventsUtility.shared.unixTimeNow) - retention
+    let isUnexpired = { (event: DedupableEvent) -> Bool in
+      guard let eventTime = Self.eventTime(of: event) else {
+        return false
+      }
+      return eventTime >= cutoff
+    }
+    recentManualEvents = recentManualEvents.filter(isUnexpired)
+    recentImplicitEvents = recentImplicitEvents.filter(isUnexpired)
+  }
+
+  /// Pairs a new event with the first matching logged twin and tags the new event as the duplicate. A twin that
+  /// has already been paired is skipped, so each event pairs at most once under each dedupe configuration.
+  private class func dedupe(
+    _ event: DedupableEvent,
+    againstLoggedTwins loggedTwins: inout [DedupableEvent]
+  ) -> DedupableEvent {
+    guard let dependencies = try? getDependencies() else {
+      return event
+    }
+    let configuration = dependencies.appEventsConfigurationProvider.cachedAppEventsConfiguration
+    let productionDedupConfig = configuration.iapProdDedupConfiguration
+    let testDedupConfig = configuration.iapTestDedupConfiguration
+    var result = event
+    for (index, twin) in loggedTwins.enumerated() where !result.hasBeenProdDeduped && !twin.hasBeenProdDeduped {
+      guard let key = dedupKey(between: result, and: twin, dedupConfiguration: productionDedupConfig) else {
+        continue
+      }
+      result = injectDedupeParameters(
+        nonDedupedEvent: twin,
+        dedupedEvent: result,
+        prodDedupeKey: key,
+        shouldOverrideNonDedupedEventTime: true
+      )
+      result.hasBeenProdDeduped = true
+      loggedTwins[index].hasBeenProdDeduped = true
+    }
+    for (index, twin) in loggedTwins.enumerated() where !result.hasBeenTestDeduped && !twin.hasBeenTestDeduped {
+      guard let key = dedupKey(between: result, and: twin, dedupConfiguration: testDedupConfig) else {
+        continue
+      }
+      result = injectDedupeParameters(nonDedupedEvent: twin, dedupedEvent: result, testDedupKey: key)
+      result.hasBeenTestDeduped = true
+      loggedTwins[index].hasBeenTestDeduped = true
+    }
+    return result
+  }
+
+  private class func dedupKey(
+    between event: DedupableEvent,
+    and twin: DedupableEvent,
+    dedupConfiguration: [String: [String]]
+  ) -> String? {
+    guard event.isImplicitEvent != twin.isImplicitEvent else {
+      return nil
+    }
+    let (implicitEvent, manualEvent) = event.isImplicitEvent ? (event, twin) : (twin, event)
+    return areDuplicates(implicitEvent: implicitEvent, manualEvent: manualEvent, dedupConfiguration: dedupConfiguration)
+  }
+
+  private class func log(_ events: [DedupableEvent]) {
+    guard let dependencies = try? getDependencies(), !events.isEmpty else {
+      return
+    }
+    for event in events {
+      dependencies.eventLogger.doLogEvent(
+        event.eventName,
+        valueToSum: event.valueToSum,
+        parameters: event.parameters?.appEventParameterKeys,
+        isImplicitlyLogged: event.isImplicitEvent,
+        accessToken: event.accessToken,
+        operationalParameters: event.operationalParameters?.appOperationalDataParameterKeys
+      )
+    }
+    if dependencies.eventLogger.flushBehavior != .explicitOnly {
+      dependencies.eventLogger.flush(for: .eagerlyFlushingEvent)
+    }
+  }
+
+  private class func savedEvents(forKey key: String) -> [DedupableEvent] {
+    guard let dependencies = try? getDependencies(),
+          let data = dependencies.dataStore.fb_data(forKey: key),
+          let events = try? JSONDecoder().decode([DedupableEvent].self, from: data) else {
+      return []
+    }
+    return events
   }
 
   private class func injectDedupeParameters(
