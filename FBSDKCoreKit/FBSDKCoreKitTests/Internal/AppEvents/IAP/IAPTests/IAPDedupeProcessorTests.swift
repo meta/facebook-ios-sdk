@@ -61,9 +61,10 @@ final class IAPDedupeProcessorTests: StoreKitTestCase {
     )
     IAPTransactionObserver.shared.startObserving()
     IAPDedupeProcessor.configuredDependencies = .init(
-      eventLogger: eventLogger,
       appEventsConfigurationProvider: appEventsConfigurationProvider,
-      dataStore: UserDefaults.standard
+      dataStore: UserDefaults.standard,
+      eventLogger: eventLogger,
+      transactionObserver: IAPTransactionObserver.shared
     )
     IAPTransactionLogger.configuredDependencies = .init(
       eventLogger: eventLogger,

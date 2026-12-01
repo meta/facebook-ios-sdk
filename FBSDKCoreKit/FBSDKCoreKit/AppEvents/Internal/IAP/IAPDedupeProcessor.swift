@@ -18,9 +18,10 @@ final class IAPDedupeProcessor: _IAPDedupeProcessing {
   private static var valueToSumKey = "_valueToSum"
   static var configuredDependencies: TypeDependencies?
   static var defaultDependencies: TypeDependencies? = .init(
-    eventLogger: AppEvents.shared,
     appEventsConfigurationProvider: _AppEventsConfigurationManager.shared,
-    dataStore: UserDefaults.standard
+    dataStore: UserDefaults.standard,
+    eventLogger: AppEvents.shared,
+    transactionObserver: IAPTransactionObserver.shared
   )
 
   private static var dedupWindow: TimeInterval {
@@ -44,9 +45,10 @@ final class IAPDedupeProcessor: _IAPDedupeProcessing {
 
 extension IAPDedupeProcessor: DependentAsType {
   struct TypeDependencies {
-    var eventLogger: EventLogging
     var appEventsConfigurationProvider: _AppEventsConfigurationProviding
     var dataStore: DataPersisting
+    var eventLogger: EventLogging
+    var transactionObserver: IAPNewTransactionObserving
   }
 }
 
@@ -171,8 +173,9 @@ extension IAPDedupeProcessor {
         manualParams?[AppEvents.ParameterName.logTime] = Int(_AppEventsUtility.shared.unixTimeNow)
       }
     }
+    let transactionObserver = (try? Self.getDependencies())?.transactionObserver
     Task {
-      await IAPTransactionObserver.shared.observeNewTransactions()
+      await transactionObserver?.observeNewTransactions()
     }
     let event = DedupableEvent(
       eventName: eventName,
@@ -316,8 +319,9 @@ extension IAPDedupeProcessor {
   }
 
   private func dedupTimerFired() {
+    let transactionObserver = (try? Self.getDependencies())?.transactionObserver
     Task {
-      await IAPTransactionObserver.shared.observeNewTransactions()
+      await transactionObserver?.observeNewTransactions()
       executeDedupTimerFired()
     }
   }
@@ -362,43 +366,46 @@ extension IAPDedupeProcessor {
     }
     if shouldOverrideNonDedupedEventTime || dedupedEvent.parameters?["fb_iap_non_deduped_event_time"] == nil {
       result.operationalParameters?[AppOperationalDataType.iapParameters.rawValue]?["fb_iap_non_deduped_event_time"] =
-        Self.getUnixTimeStampFromTransactionDate(implicitEvent: nonDedupedEvent)
+        Self.eventTime(of: nonDedupedEvent)
     }
     return result
   }
 
-  private class func getUnixTimeStampFromTransactionDate(implicitEvent: DedupableEvent) -> TimeInterval? {
-    guard let implicitTransactionDate =
-      implicitEvent.parameters?[AppEvents.ParameterName.transactionDate.rawValue] as? String else {
-      return nil
-    }
-    guard let date = dateFormatter.date(from: implicitTransactionDate) else {
+  /// The transaction time of an implicit event, or the log time of a manual event, in Unix time.
+  private class func eventTime(of event: DedupableEvent) -> TimeInterval? {
+    event.isImplicitEvent ? transactionTime(of: event) : logTime(of: event)
+  }
+
+  private class func transactionTime(of event: DedupableEvent) -> TimeInterval? {
+    guard let transactionDate = event.parameters?[AppEvents.ParameterName.transactionDate.rawValue] as? String,
+          let date = dateFormatter.date(from: transactionDate) else {
       return nil
     }
     return _AppEventsUtility.shared.convert(toUnixTime: date)
+  }
+
+  private class func logTime(of event: DedupableEvent) -> TimeInterval? {
+    let logTime = event.parameters?[AppEvents.ParameterName.logTime.rawValue]
+    if let logTimeInt = logTime as? Int {
+      return TimeInterval(logTimeInt)
+    } else if let logTimeString = logTime as? String,
+              let logTimeInt = Int(logTimeString) {
+      return TimeInterval(logTimeInt)
+    } else if let logTimeDouble = logTime as? Double {
+      return TimeInterval(Int(logTimeDouble))
+    }
+    return nil
   }
 
   private class func areWithinDedupWindow(
     implicitEvent: DedupableEvent,
     manualEvent: DedupableEvent
   ) -> Bool {
-    var manualLogTime: Int?
-    if let manualLogTimeInt = manualEvent.parameters?[AppEvents.ParameterName.logTime.rawValue] as? Int {
-      manualLogTime = manualLogTimeInt
-    } else if let manualLogTimeString = manualEvent.parameters?[AppEvents.ParameterName.logTime.rawValue] as? String {
-      manualLogTime = Int(manualLogTimeString)
-    } else if let manualLogTimeDouble = manualEvent.parameters?[AppEvents.ParameterName.logTime.rawValue] as? Double {
-      manualLogTime = Int(manualLogTimeDouble)
-    }
-    guard let manualLogTime else {
+    guard let manualLogTime = logTime(of: manualEvent),
+          let implicitTransactionTime = transactionTime(of: implicitEvent) else {
       return false
     }
-    let manualLogTimeInterval = TimeInterval(manualLogTime)
-    guard let implicitTransactionTime = getUnixTimeStampFromTransactionDate(implicitEvent: implicitEvent) else {
-      return false
-    }
-    let logDifference = abs(manualLogTimeInterval - implicitTransactionTime)
-    return logDifference <= dedupWindow
+    return abs(manualLogTime - implicitTransactionTime) <= dedupWindow
   }
 
   private class func valueCheck(

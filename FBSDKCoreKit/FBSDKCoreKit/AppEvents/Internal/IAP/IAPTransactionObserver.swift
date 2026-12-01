@@ -76,7 +76,7 @@ extension IAPTransactionObserver: _TransactionObserving {
 
 // MARK: - Store Kit 2
 
-extension IAPTransactionObserver {
+extension IAPTransactionObserver: IAPNewTransactionObserving {
   private var transactionListenerTask: Task<Void, Never>? {
     anyTransactionListenerTask as? Task<Void, Never>
   }
