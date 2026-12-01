@@ -691,7 +691,10 @@ final class IAPDedupeProcessorTests: StoreKitTestCase {
     XCTAssertEqual(dedupableEvent, decodedEvent)
   }
 
-  func testSaveAndProcessEvents() {
+  func testProcessSavedEventsLogsEventsPersistedByEarlierSDKVersions() async throws {
+    // Earlier SDK versions held dedupable events for the dedupe window and persisted the unsent ones on
+    // backgrounding. They must still be deduped and logged after upgrading.
+    dedupeProcessor.enable()
     let implicitEvent = DedupableEvent(
       eventName: .purchased,
       valueToSum: 10,
@@ -722,33 +725,43 @@ final class IAPDedupeProcessorTests: StoreKitTestCase {
         ],
       ]
     )
-    dedupeProcessor.appendImplicitEvent(implicitEvent)
-    dedupeProcessor.appendManualEvent(manualEvent)
-    dedupeProcessor.saveNonProcessedEvents()
-    XCTAssertNotNil(UserDefaults.standard.fb_object(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey))
-    XCTAssertNotNil(UserDefaults.standard.fb_object(forKey: IAPConstants.manuallyLoggedDedupableEventsKey))
+    UserDefaults.standard.set(
+      try JSONEncoder().encode([implicitEvent]),
+      forKey: IAPConstants.implicitlyLoggedDedupableEventsKey
+    )
+    UserDefaults.standard.set(
+      try JSONEncoder().encode([manualEvent]),
+      forKey: IAPConstants.manuallyLoggedDedupableEventsKey
+    )
+
     dedupeProcessor.processSavedEvents()
-    let predicate = NSPredicate { _, _ -> Bool in
-      guard let capturedParameters = self.eventLogger.capturedParameters else {
-        return false
+
+    let didLogBoth = await waitUntil { self.eventLogger.capturedEvents.count == 2 }
+    XCTAssertTrue(didLogBoth, "Saved events should be logged without waiting for the dedupe window")
+    XCTAssertNil(UserDefaults.standard.object(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey))
+    XCTAssertNil(UserDefaults.standard.object(forKey: IAPConstants.manuallyLoggedDedupableEventsKey))
+    let loggedManualEvent = eventLogger.capturedEvents.first { !$0.isImplicitEvent }
+    let iapParameters = loggedManualEvent?.operationalParameters?[.iapParameters]
+    XCTAssertEqual(iapParameters?["key_1"] as? String, "value_1")
+    XCTAssertEqual(iapParameters?["fb_iap_actual_dedup_result"] as? String, "1")
+    XCTAssertEqual(iapParameters?["fb_iap_actual_dedup_key_used"] as? String, "fb_content_id")
+    XCTAssertNil(iapParameters?["fb_iap_test_dedup_result"])
+    XCTAssertNotNil(iapParameters?["fb_iap_non_deduped_event_time"])
+  }
+}
+
+// MARK: - Helpers
+
+extension IAPDedupeProcessorTests {
+  private func waitUntil(timeout: TimeInterval = 5, _ condition: @escaping () -> Bool) async -> Bool {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+      if condition() {
+        return true
       }
-      guard let capturedOperationalParameters = self.eventLogger.capturedOperationalParameters,
-            let iapParameters = capturedOperationalParameters[.iapParameters] else {
-        return false
-      }
-      return self.eventLogger.capturedEventName == .purchased &&
-        self.eventLogger.capturedValueToSum == 10 &&
-        capturedParameters[.currency] as? String == "USD" &&
-        capturedParameters[.contentID] as? String == "123456" &&
-        iapParameters["key_1"] as? String == "value_1" &&
-        iapParameters["fb_iap_actual_dedup_result"] as? String == "1" &&
-        iapParameters["fb_iap_actual_dedup_key_used"] as? String == "fb_content_id" &&
-        iapParameters["fb_iap_test_dedup_result"] == nil &&
-        iapParameters["fb_iap_test_dedup_key_used"] == nil &&
-        iapParameters["fb_iap_non_deduped_event_time"] != nil
+      try? await Task.sleep(nanoseconds: 10_000_000)
     }
-    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
-    wait(for: [expectation], timeout: 90.0)
+    return condition()
   }
 }
 

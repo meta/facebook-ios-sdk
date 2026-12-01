@@ -27,6 +27,9 @@ enum IAPConstants {
   ]
   static let manuallyLoggedDedupableEventsKey = "com.facebook.sdk:ManualDedupableEventsKey"
   static let implicitlyLoggedDedupableEventsKey = "com.facebook.sdk:ImplicitDedupableEventsKey"
+  static let recentManualDedupableEventsKey = "com.facebook.sdk:RecentManualDedupableEventsKey"
+  static let recentImplicitDedupableEventsKey = "com.facebook.sdk:RecentImplicitDedupableEventsKey"
+  static let iapDedupeUnpairedManualEventRetention: TimeInterval = 24 * 60 * 60
   static let sk2ReleaseDate = "2025-01-14"
   static let consumablesInPurchaseHistoryKey = "SKIncludeConsumableInAppPurchaseHistory"
 }

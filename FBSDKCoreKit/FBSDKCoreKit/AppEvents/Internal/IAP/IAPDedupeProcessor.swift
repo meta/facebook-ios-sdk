@@ -8,13 +8,18 @@
 
 import Foundation
 
+/// Dedupes manually logged IAP events against the implicitly logged (auto-logged) copies of the same purchase.
+///
+/// Events are logged as soon as they are processed rather than held for the dedupe window. Each logged event is
+/// kept for the length of the dedupe window, including across backgrounding and relaunch, so a twin that arrives
+/// later can still be paired with it. The copy
+/// that arrives second is tagged as the duplicate. Before a manual event is logged, new StoreKit 2 transactions are
+/// observed first so that, when possible, the implicit copy is logged ahead of it and remains the surviving copy.
 final class IAPDedupeProcessor: _IAPDedupeProcessing {
   private(set) var isEnabled = false
-  private var manuallyLoggedEvents: [DedupableEvent] = []
-  private var implicitlyLoggedEvents: [DedupableEvent] = []
-  private var timer: Timer?
   private var recentManualEvents: [DedupableEvent] = []
   private var recentImplicitEvents: [DedupableEvent] = []
+  private var manualEventsAwaitingTransactions: [UUID: DedupableEvent] = [:]
 
   private static let dateFormatter = DateFormatter()
   private static var valueToSumKey = "_valueToSum"
@@ -75,58 +80,63 @@ extension IAPDedupeProcessor {
     }
   }
 
+  /// Persists manual events that are still waiting on new transactions, so they are not lost if the app is
+  /// terminated in the background. Their pending tasks will not log them; `processSavedEvents()` will.
+  /// Logged events that can still pair are persisted too, so a twin processed after a relaunch can pair with them.
   func saveNonProcessedEvents() {
     guard let dependencies = try? Self.getDependencies() else {
       return
     }
-    timer?.invalidate()
-    timer = nil
-    var manualEvents: [DedupableEvent] = []
-    var implicitEvents: [DedupableEvent] = []
+    // The saved events are read and written under the same lock as processSavedEvents(), so neither loses the
+    // other's events.
     synchronized(self) {
-      manualEvents = manuallyLoggedEvents
-      manuallyLoggedEvents = []
-      implicitEvents = implicitlyLoggedEvents
-      implicitlyLoggedEvents = []
-    }
-    if !manualEvents.isEmpty, let manualData = try? JSONEncoder().encode(manualEvents) {
-      dependencies.dataStore.fb_setObject(manualData, forKey: IAPConstants.manuallyLoggedDedupableEventsKey)
-    }
-    if !implicitEvents.isEmpty, let implicitData = try? JSONEncoder().encode(implicitEvents) {
-      dependencies.dataStore.fb_setObject(implicitData, forKey: IAPConstants.implicitlyLoggedDedupableEventsKey)
+      persistRecentEvents(to: dependencies.dataStore)
+      let pendingEvents = Array(manualEventsAwaitingTransactions.values)
+      manualEventsAwaitingTransactions = [:]
+      guard !pendingEvents.isEmpty else {
+        return
+      }
+      // Keep any saved events that have not been processed yet, rather than overwriting them.
+      let manualEvents = Self.savedEvents(forKey: IAPConstants.manuallyLoggedDedupableEventsKey) + pendingEvents
+      Self.save(manualEvents, forKey: IAPConstants.manuallyLoggedDedupableEventsKey, to: dependencies.dataStore)
     }
   }
 
+  /// Dedupes and logs saved events right away, like newly processed events. This includes events saved by
+  /// earlier SDK versions, which held both manual and implicit events for the dedupe window and persisted the
+  /// unsent ones.
   func processSavedEvents() {
     guard let dependencies = try? Self.getDependencies() else {
       return
     }
     var manualEvents: [DedupableEvent] = []
-    if let data = dependencies.dataStore.fb_data(forKey: IAPConstants.manuallyLoggedDedupableEventsKey),
-       let decodedEvents = try? JSONDecoder().decode([DedupableEvent].self, from: data),
-       !decodedEvents.isEmpty {
-      dependencies.dataStore.fb_removeObject(forKey: IAPConstants.manuallyLoggedDedupableEventsKey)
-      manualEvents = decodedEvents
-    }
     var implicitEvents: [DedupableEvent] = []
-    if let data = dependencies.dataStore.fb_data(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey),
-       let decodedEvents = try? JSONDecoder().decode([DedupableEvent].self, from: data),
-       !decodedEvents.isEmpty {
+    synchronized(self) {
+      restoreRecentEvents(from: dependencies.dataStore)
+      manualEvents = Self.savedEvents(forKey: IAPConstants.manuallyLoggedDedupableEventsKey)
+      implicitEvents = Self.savedEvents(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey)
+      dependencies.dataStore.fb_removeObject(forKey: IAPConstants.manuallyLoggedDedupableEventsKey)
       dependencies.dataStore.fb_removeObject(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey)
-      implicitEvents = decodedEvents
+      guard !implicitEvents.isEmpty || !manualEvents.isEmpty else {
+        return
+      }
+      removeExpiredRecentEvents()
+      // Saved implicit events pair with manual events already logged, so they are the later copy.
+      for index in implicitEvents.indices {
+        implicitEvents[index] = Self.dedupe(implicitEvents[index], againstLoggedTwins: &recentManualEvents)
+      }
+      // Saved manual events pair with implicit events already logged or saved alongside them.
+      var implicitTwins = recentImplicitEvents + implicitEvents
+      for index in manualEvents.indices {
+        manualEvents[index] = Self.dedupe(manualEvents[index], againstLoggedTwins: &implicitTwins)
+      }
+      recentImplicitEvents = implicitTwins
+      recentManualEvents.append(contentsOf: manualEvents)
     }
-    if implicitEvents.isEmpty, manualEvents.isEmpty {
+    guard !implicitEvents.isEmpty || !manualEvents.isEmpty else {
       return
     }
-    synchronized(self) {
-      for event in manualEvents {
-        manuallyLoggedEvents.append(event)
-      }
-      for event in implicitEvents {
-        implicitlyLoggedEvents.append(event)
-      }
-      scheduleDedupTimer()
-    }
+    Self.log(implicitEvents + manualEvents)
   }
 
   func shouldDedupeEvent(
@@ -175,10 +185,6 @@ extension IAPDedupeProcessor {
         manualParams?[AppEvents.ParameterName.logTime] = Int(_AppEventsUtility.shared.unixTimeNow)
       }
     }
-    let transactionObserver = (try? Self.getDependencies())?.transactionObserver
-    Task {
-      await transactionObserver?.observeNewTransactions()
-    }
     let event = DedupableEvent(
       eventName: eventName,
       valueToSum: valueToSum,
@@ -187,9 +193,15 @@ extension IAPDedupeProcessor {
       accessToken: accessToken,
       operationalParameters: operationalParameters?.stringKeys
     )
+    let eventID = UUID()
     synchronized(self) {
-      manuallyLoggedEvents.append(event)
-      scheduleDedupTimer()
+      manualEventsAwaitingTransactions[eventID] = event
+    }
+    let transactionObserver = (try? Self.getDependencies())?.transactionObserver
+    Task {
+      // Observe new transactions first so that a matching implicit event is logged before this one.
+      await transactionObserver?.observeNewTransactions()
+      self.logManualEventAwaitingTransactions(eventID)
     }
   }
 
@@ -200,7 +212,7 @@ extension IAPDedupeProcessor {
     accessToken: AccessToken?,
     operationalParameters: [AppOperationalDataType: [String: Any]]?
   ) {
-    let event = DedupableEvent(
+    var event = DedupableEvent(
       eventName: eventName,
       valueToSum: valueToSum,
       parameters: parameters?.stringKeys,
@@ -209,9 +221,11 @@ extension IAPDedupeProcessor {
       operationalParameters: operationalParameters?.stringKeys
     )
     synchronized(self) {
-      implicitlyLoggedEvents.append(event)
-      scheduleDedupTimer()
+      removeExpiredRecentEvents()
+      event = Self.dedupe(event, againstLoggedTwins: &recentManualEvents)
+      recentImplicitEvents.append(event)
     }
+    Self.log([event])
   }
 
   class func performDedup(implicitEvents: inout [DedupableEvent], manualEvents: inout [DedupableEvent]) {
@@ -288,53 +302,75 @@ extension IAPDedupeProcessor {
 // MARK: - Private Methods
 
 extension IAPDedupeProcessor {
-  private func scheduleDedupTimer() {
-    if timer == nil {
-      DispatchQueue.main.async {
-        self.timer = Timer.scheduledTimer(withTimeInterval: Self.dedupWindow, repeats: false) { _ in
-          self.dedupTimerFired()
-        }
-      }
-    }
-  }
-
-  private func dedupTimerFired() {
-    let transactionObserver = (try? Self.getDependencies())?.transactionObserver
-    Task {
-      await transactionObserver?.observeNewTransactions()
-      executeDedupTimerFired()
-    }
-  }
-
-  private func executeDedupTimerFired() {
-    timer?.invalidate()
-    timer = nil
-    var implicitEvents: [DedupableEvent] = []
-    var manualEvents: [DedupableEvent] = []
+  private func logManualEventAwaitingTransactions(_ eventID: UUID) {
+    var eventToLog: DedupableEvent?
     synchronized(self) {
-      implicitEvents = implicitlyLoggedEvents
-      implicitlyLoggedEvents = []
-      manualEvents = manuallyLoggedEvents
-      manuallyLoggedEvents = []
+      // The event is gone if it was persisted on backgrounding; processSavedEvents() logs it instead.
+      guard var event = manualEventsAwaitingTransactions.removeValue(forKey: eventID) else {
+        return
+      }
+      removeExpiredRecentEvents()
+      event = Self.dedupe(event, againstLoggedTwins: &recentImplicitEvents)
+      recentManualEvents.append(event)
+      eventToLog = event
     }
-    Self.performDedup(implicitEvents: &implicitEvents, manualEvents: &manualEvents)
+    guard let eventToLog else {
+      return
+    }
+    Self.log([eventToLog])
   }
 
   /// Drops logged events that can no longer pair with a new event because they are outside the dedupe window.
   /// Events are kept for twice the window, because the follow-up observation at the end of the window can queue
   /// behind other observations before it finds a twin. Pairing itself still requires the two events to be within
   /// the window.
+  ///
+  /// A manual event that has not paired is kept for longer. Its implicit twin is timed by its transaction, not by
+  /// when it is observed, so it can still pair when StoreKit only reports the transaction later, such as after a
+  /// relaunch. A late manual twin cannot pair, because a manual event is timed when it is logged.
   private func removeExpiredRecentEvents() {
+    let now = TimeInterval(_AppEventsUtility.shared.unixTimeNow)
     let retention = Self.dedupWindow * 2
-    let cutoff = TimeInterval(_AppEventsUtility.shared.unixTimeNow) - retention
-    let isUnexpired = { (event: DedupableEvent) -> Bool in
+    let isUnexpired = { (event: DedupableEvent, retention: TimeInterval) -> Bool in
       guard let eventTime = Self.eventTime(of: event) else {
         return false
       }
-      return eventTime >= cutoff
+      return eventTime >= now - retention
     }
-    recentManualEvents = recentManualEvents.filter(isUnexpired)
-    recentImplicitEvents = recentImplicitEvents.filter(isUnexpired)
+    recentManualEvents = recentManualEvents.filter { event in
+      isUnexpired(
+        event,
+        event.hasBeenProdDeduped ? retention : max(retention, IAPConstants.iapDedupeUnpairedManualEventRetention)
+      )
+    }
+    recentImplicitEvents = recentImplicitEvents.filter { isUnexpired($0, retention) }
+  }
+
+  /// Moves logged events that can still pair into storage, so that a twin processed after the app is terminated in
+  /// the background still pairs with them. `processSavedEvents()` restores them. Called under the lock.
+  private func persistRecentEvents(to dataStore: DataPersisting) {
+    removeExpiredRecentEvents()
+    let canStillPair = { (event: DedupableEvent) in !event.hasBeenProdDeduped || !event.hasBeenTestDeduped }
+    // Keep any persisted events that have not been restored yet, rather than overwriting them.
+    let manualEvents = Self.savedEvents(forKey: IAPConstants.recentManualDedupableEventsKey)
+      + recentManualEvents.filter(canStillPair)
+    let implicitEvents = Self.savedEvents(forKey: IAPConstants.recentImplicitDedupableEventsKey)
+      + recentImplicitEvents.filter(canStillPair)
+    recentManualEvents = []
+    recentImplicitEvents = []
+    Self.save(manualEvents, forKey: IAPConstants.recentManualDedupableEventsKey, to: dataStore)
+    Self.save(implicitEvents, forKey: IAPConstants.recentImplicitDedupableEventsKey, to: dataStore)
+  }
+
+  /// Restores the logged events persisted by `persistRecentEvents(to:)`. They are not logged again. Called under the
+  /// lock.
+  private func restoreRecentEvents(from dataStore: DataPersisting) {
+    recentManualEvents = Self.savedEvents(forKey: IAPConstants.recentManualDedupableEventsKey) + recentManualEvents
+    recentImplicitEvents = Self.savedEvents(forKey: IAPConstants.recentImplicitDedupableEventsKey)
+      + recentImplicitEvents
+    dataStore.fb_removeObject(forKey: IAPConstants.recentManualDedupableEventsKey)
+    dataStore.fb_removeObject(forKey: IAPConstants.recentImplicitDedupableEventsKey)
+    removeExpiredRecentEvents()
   }
 
   /// Pairs a new event with the first matching logged twin and tags the new event as the duplicate. A twin that
@@ -403,6 +439,14 @@ extension IAPDedupeProcessor {
     if dependencies.eventLogger.flushBehavior != .explicitOnly {
       dependencies.eventLogger.flush(for: .eagerlyFlushingEvent)
     }
+  }
+
+  private class func save(_ events: [DedupableEvent], forKey key: String, to dataStore: DataPersisting) {
+    guard !events.isEmpty, let data = try? JSONEncoder().encode(events) else {
+      dataStore.fb_removeObject(forKey: key)
+      return
+    }
+    dataStore.fb_setObject(data, forKey: key)
   }
 
   private class func savedEvents(forKey key: String) -> [DedupableEvent] {
@@ -705,19 +749,14 @@ extension IAPDedupeProcessor {
     disable()
     UserDefaults.standard.removeObject(forKey: IAPConstants.implicitlyLoggedDedupableEventsKey)
     UserDefaults.standard.removeObject(forKey: IAPConstants.manuallyLoggedDedupableEventsKey)
+    UserDefaults.standard.removeObject(forKey: IAPConstants.recentImplicitDedupableEventsKey)
+    UserDefaults.standard.removeObject(forKey: IAPConstants.recentManualDedupableEventsKey)
     Self.configuredDependencies = nil
-    manuallyLoggedEvents = []
-    implicitlyLoggedEvents = []
-    timer?.invalidate()
-    timer = nil
-  }
-
-  func appendManualEvent(_ event: DedupableEvent) {
-    manuallyLoggedEvents.append(event)
-  }
-
-  func appendImplicitEvent(_ event: DedupableEvent) {
-    implicitlyLoggedEvents.append(event)
+    synchronized(self) {
+      recentManualEvents = []
+      recentImplicitEvents = []
+      manualEventsAwaitingTransactions = [:]
+    }
   }
 }
 #endif
