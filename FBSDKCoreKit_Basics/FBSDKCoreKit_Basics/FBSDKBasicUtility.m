@@ -9,6 +9,7 @@
 #import "FBSDKBasicUtility.h"
 
 #import <CommonCrypto/CommonCrypto.h>
+#import <objc/runtime.h>
 #import <os/lock.h>
 #import <zlib.h>
 
@@ -37,6 +38,169 @@ static __thread BOOL g_isReadingAnonymousIDInternally = NO;
 static BOOL FBSDKIsTrackingEarlyAnonymousIDReads(void)
 {
   return __atomic_load_n(&g_isTrackingEarlyAnonymousIDReads, __ATOMIC_ACQUIRE);
+}
+
+static void FBSDKNoteFileRead(id path)
+{
+  if (!FBSDKIsTrackingEarlyAnonymousIDReads() || g_isReadingAnonymousIDInternally) {
+    return;
+  }
+  if (![path isKindOfClass:NSString.class]
+      || ![((NSString *)path).lastPathComponent isEqualToString:FBSDK_BASICUTILITY_ANONYMOUSIDFILENAME]) {
+    return;
+  }
+  [FBSDKBasicUtility recordEarlyAnonymousIDRead];
+}
+
+static void FBSDKNoteFileURLRead(id url)
+{
+  if (!FBSDKIsTrackingEarlyAnonymousIDReads()) {
+    return;
+  }
+  if ([url isKindOfClass:NSURL.class] && ((NSURL *)url).isFileURL) {
+    FBSDKNoteFileRead(((NSURL *)url).path);
+  }
+}
+
+// Foundation file reads that other SDKs may use to read the anonymous ID file. Each swizzled method notes the read
+// and then calls the original implementation, which it has been exchanged with.
+
+@interface NSData (FBSDKEarlyAnonymousIDReads)
+
++ (nullable instancetype)fbsdk_dataWithContentsOfFile:(NSString *)path;
++ (nullable instancetype)fbsdk_dataWithContentsOfFile:(NSString *)path
+                                              options:(NSDataReadingOptions)readOptionsMask
+                                                error:(NSError **)errorPtr;
++ (nullable instancetype)fbsdk_dataWithContentsOfURL:(NSURL *)url;
++ (nullable instancetype)fbsdk_dataWithContentsOfURL:(NSURL *)url
+                                             options:(NSDataReadingOptions)readOptionsMask
+                                               error:(NSError **)errorPtr;
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path __attribute__((objc_method_family(init)));
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path
+                                              options:(NSDataReadingOptions)readOptionsMask
+                                                error:(NSError **)errorPtr __attribute__((objc_method_family(init)));
+- (nullable instancetype)fbsdk_initWithContentsOfURL:(NSURL *)url __attribute__((objc_method_family(init)));
+- (nullable instancetype)fbsdk_initWithContentsOfURL:(NSURL *)url
+                                             options:(NSDataReadingOptions)readOptionsMask
+                                               error:(NSError **)errorPtr __attribute__((objc_method_family(init)));
+
+@end
+
+@implementation NSData (FBSDKEarlyAnonymousIDReads)
+
++ (nullable instancetype)fbsdk_dataWithContentsOfFile:(NSString *)path
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_dataWithContentsOfFile:path];
+}
+
++ (nullable instancetype)fbsdk_dataWithContentsOfFile:(NSString *)path
+                                              options:(NSDataReadingOptions)readOptionsMask
+                                                error:(NSError **)errorPtr
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_dataWithContentsOfFile:path options:readOptionsMask error:errorPtr];
+}
+
++ (nullable instancetype)fbsdk_dataWithContentsOfURL:(NSURL *)url
+{
+  FBSDKNoteFileURLRead(url);
+  return [self fbsdk_dataWithContentsOfURL:url];
+}
+
++ (nullable instancetype)fbsdk_dataWithContentsOfURL:(NSURL *)url
+                                             options:(NSDataReadingOptions)readOptionsMask
+                                               error:(NSError **)errorPtr
+{
+  FBSDKNoteFileURLRead(url);
+  return [self fbsdk_dataWithContentsOfURL:url options:readOptionsMask error:errorPtr];
+}
+
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_initWithContentsOfFile:path];
+}
+
+- (nullable instancetype)fbsdk_initWithContentsOfFile:(NSString *)path
+                                              options:(NSDataReadingOptions)readOptionsMask
+                                                error:(NSError **)errorPtr
+{
+  FBSDKNoteFileRead(path);
+  return [self fbsdk_initWithContentsOfFile:path options:readOptionsMask error:errorPtr];
+}
+
+- (nullable instancetype)fbsdk_initWithContentsOfURL:(NSURL *)url
+{
+  FBSDKNoteFileURLRead(url);
+  return [self fbsdk_initWithContentsOfURL:url];
+}
+
+- (nullable instancetype)fbsdk_initWithContentsOfURL:(NSURL *)url
+                                             options:(NSDataReadingOptions)readOptionsMask
+                                               error:(NSError **)errorPtr
+{
+  FBSDKNoteFileURLRead(url);
+  return [self fbsdk_initWithContentsOfURL:url options:readOptionsMask error:errorPtr];
+}
+
+@end
+
+static void FBSDKSwizzleMethod(Class cls, SEL originalSelector, SEL swizzledSelector)
+{
+  Method originalMethod = class_getInstanceMethod(cls, originalSelector);
+  Method swizzledMethod = class_getInstanceMethod(cls, swizzledSelector);
+  if (!originalMethod || !swizzledMethod) {
+    return;
+  }
+  // If the class inherits the original method, add an override instead of exchanging the superclass's method.
+  if (class_addMethod(
+    cls,
+    originalSelector,
+    method_getImplementation(swizzledMethod),
+    method_getTypeEncoding(swizzledMethod)
+      )) {
+    class_replaceMethod(
+      cls,
+      swizzledSelector,
+      method_getImplementation(originalMethod),
+      method_getTypeEncoding(originalMethod)
+    );
+  } else {
+    method_exchangeImplementations(originalMethod, swizzledMethod);
+  }
+}
+
+static void FBSDKInstallEarlyAnonymousIDReadHooks(void)
+{
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    Class dataMetaclass = object_getClass(NSData.class);
+    FBSDKSwizzleMethod(dataMetaclass, @selector(dataWithContentsOfFile:), @selector(fbsdk_dataWithContentsOfFile:));
+    FBSDKSwizzleMethod(
+      dataMetaclass,
+      @selector(dataWithContentsOfFile:options:error:),
+      @selector(fbsdk_dataWithContentsOfFile:options:error:)
+    );
+    FBSDKSwizzleMethod(dataMetaclass, @selector(dataWithContentsOfURL:), @selector(fbsdk_dataWithContentsOfURL:));
+    FBSDKSwizzleMethod(
+      dataMetaclass,
+      @selector(dataWithContentsOfURL:options:error:),
+      @selector(fbsdk_dataWithContentsOfURL:options:error:)
+    );
+    FBSDKSwizzleMethod(NSData.class, @selector(initWithContentsOfFile:), @selector(fbsdk_initWithContentsOfFile:));
+    FBSDKSwizzleMethod(
+      NSData.class,
+      @selector(initWithContentsOfFile:options:error:),
+      @selector(fbsdk_initWithContentsOfFile:options:error:)
+    );
+    FBSDKSwizzleMethod(NSData.class, @selector(initWithContentsOfURL:), @selector(fbsdk_initWithContentsOfURL:));
+    FBSDKSwizzleMethod(
+      NSData.class,
+      @selector(initWithContentsOfURL:options:error:),
+      @selector(fbsdk_initWithContentsOfURL:options:error:)
+    );
+  });
 }
 
 void fb_dispatch_on_main_thread(dispatch_block_t block)
@@ -376,6 +540,8 @@ NS_ASSUME_NONNULL_END
   if (!createdThisLaunch) {
     return;
   }
+  // The hooks stay installed for the rest of the process; once tracking stops, they only check the flag.
+  FBSDKInstallEarlyAnonymousIDReadHooks();
   __atomic_store_n(&g_isTrackingEarlyAnonymousIDReads, YES, __ATOMIC_RELEASE);
 }
 

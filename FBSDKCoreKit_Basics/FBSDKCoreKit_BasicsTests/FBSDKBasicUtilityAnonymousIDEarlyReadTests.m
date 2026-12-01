@@ -53,6 +53,32 @@ static NSString *const kEarlyReadDefaultsKey = @"com.facebook.sdk:anonIDEarlyRea
   [FBSDKBasicUtility startTrackingEarlyAnonymousIDReadsIfCreatedThisLaunch];
 }
 
+// MARK: - File reads by other SDKs
+
+- (void)testEarlyReadIsPersisted
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+
+  (void)[NSData dataWithContentsOfFile:self.filePath];
+
+  XCTAssertTrue(
+    [NSUserDefaults.standardUserDefaults boolForKey:kEarlyReadDefaultsKey],
+    @"An early read should be persisted so the install ping can report it on a later launch"
+  );
+}
+
+- (void)testReadOfAnotherFileIsNotRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  NSString *otherPath = [FBSDKBasicUtility persistenceFilePath:@"com-facebook-sdk-SomethingElse.json"];
+  [@"{}" writeToFile:otherPath atomically:YES encoding:NSASCIIStringEncoding error:NULL];
+
+  (void)[NSData dataWithContentsOfFile:otherPath];
+
+  XCTAssertFalse([FBSDKBasicUtility anonymousIDWasReadEarly], @"Reads of other files should not be recorded");
+  [NSFileManager.defaultManager removeItemAtPath:otherPath error:NULL];
+}
+
 // MARK: - Reflection reads
 
 - (void)testRetrievePersistedAnonymousIDViaReflectionIsRecorded
@@ -80,6 +106,58 @@ static NSString *const kEarlyReadDefaultsKey = @"com.facebook.sdk:anonIDEarlyRea
 
   XCTAssertTrue([anonymousID hasPrefix:@"XZ"]);
   XCTAssertFalse([FBSDKBasicUtility anonymousIDWasReadEarly], @"+anonymousID should not be recorded");
+}
+
+// MARK: - When reads are early
+
+- (void)testReadAfterLegacyWritePointIsNotRecorded
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  [FBSDKBasicUtility markLegacyAnonymousIDWritePoint];
+
+  (void)[NSData dataWithContentsOfFile:self.filePath];
+
+  XCTAssertFalse(
+    [FBSDKBasicUtility anonymousIDWasReadEarly],
+    @"Earlier SDK versions would have created the ID by now, so the read is not early"
+  );
+}
+
+- (void)testReadAfterAnonymousIDCallIsNotRecorded
+{
+  // Earlier SDK versions created the ID whenever +anonymousID was first called, so that is also a legacy write point.
+  [self simulateLaunchThatCreatesAnonymousID];
+  (void)[FBSDKBasicUtility anonymousID];
+
+  (void)[NSData dataWithContentsOfFile:self.filePath];
+
+  XCTAssertFalse([FBSDKBasicUtility anonymousIDWasReadEarly]);
+}
+
+- (void)testReadIsNotRecordedWhenIDExistedBeforeLaunch
+{
+  [@"{\"anon_id\":\"XZ00000000-0000-0000-0000-000000000000\"}" writeToFile:self.filePath
+                                                                   atomically:YES
+                                                                     encoding:NSASCIIStringEncoding
+                                                                        error:NULL];
+  [self simulateLaunchThatCreatesAnonymousID];
+
+  (void)[NSData dataWithContentsOfFile:self.filePath];
+
+  XCTAssertFalse(
+    [FBSDKBasicUtility anonymousIDWasReadEarly],
+    @"Only the launch that created the ID can have an early read"
+  );
+}
+
+- (void)testEarlyReadIsKeptAfterLegacyWritePoint
+{
+  [self simulateLaunchThatCreatesAnonymousID];
+  (void)[NSData dataWithContentsOfFile:self.filePath];
+
+  [FBSDKBasicUtility markLegacyAnonymousIDWritePoint];
+
+  XCTAssertTrue([FBSDKBasicUtility anonymousIDWasReadEarly], @"The first read decides the value");
 }
 
 @end
