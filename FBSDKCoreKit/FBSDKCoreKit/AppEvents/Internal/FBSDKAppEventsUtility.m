@@ -25,6 +25,7 @@
 
 @property (nullable, nonatomic) ASIdentifierManager *cachedAdvertiserIdentifierManager;
 @property (nullable, nonatomic) NSString *cachedAdvertiserIdentifierString;
+@property (nonatomic) FBSDKAdvertisingTrackingStatus cachedAdvertiserIdentifierTrackingStatus;
 
 @end
 
@@ -162,17 +163,23 @@ static FBSDKAppEventsUtility *_shared;
     return nil;
   }
 
-  // Return cached advertiser ID string if available to avoid expensive IPC on the main thread.
-  // The advertising identifier is stable for the lifetime of the app process and only changes
-  // when the user resets it via Settings, so caching per-session is safe.
-  if (self.cachedAdvertiserIdentifierString) {
-    return self.cachedAdvertiserIdentifierString;
+  // Cached to avoid a main-thread IPC per read. Keyed on the tracking status because iOS returns
+  // an all-zeros IDFA until the user grants ATT, so a value read before the prompt goes stale.
+  // The ID and its status are read and written as a pair under the lock; the IPC stays outside it.
+  FBSDKAdvertisingTrackingStatus trackingStatus = self.settings.advertisingTrackingStatus;
+  @synchronized(self) {
+    if (self.cachedAdvertiserIdentifierString && self.cachedAdvertiserIdentifierTrackingStatus == trackingStatus) {
+      return self.cachedAdvertiserIdentifierString;
+    }
   }
 
   ASIdentifierManager *manager = [self _asIdentifierManagerWithShouldUseCachedManager:shouldUseCachedManager
                                                              dynamicFrameworkResolver:dynamicFrameworkResolver];
   NSString *advertiserID = manager.advertisingIdentifier.UUIDString;
-  self.cachedAdvertiserIdentifierString = advertiserID;
+  @synchronized(self) {
+    self.cachedAdvertiserIdentifierString = advertiserID;
+    self.cachedAdvertiserIdentifierTrackingStatus = trackingStatus;
+  }
   return advertiserID;
 }
 

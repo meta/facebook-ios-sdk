@@ -13,7 +13,10 @@ final class TestASIdentifierManager: ASIdentifierManager {
     self.stubbedAdvertisingIdentifier = stubbedAdvertisingIdentifier
   }
 
+  private(set) var advertisingIdentifierReadCount = 0
+
   override var advertisingIdentifier: UUID {
-    stubbedAdvertisingIdentifier
+    advertisingIdentifierReadCount += 1
+    return stubbedAdvertisingIdentifier
   }
 }

@@ -321,6 +321,107 @@ final class AppEventsUtilityTests: XCTestCase {
     )
   }
 
+  func testAdvertiserIDIsRefetchedWhenTrackingStatusChanges() throws {
+    let manager = try makeAdvertiserIDTestManager()
+    settings.advertisingTrackingStatus = .unspecified
+    XCTAssertEqual(appEventsUtility.advertiserID, Self.zeroAdvertiserID, "Pre-ATT reads return the zero IDFA")
+
+    manager.stubbedAdvertisingIdentifier = try XCTUnwrap(UUID(uuidString: Self.realAdvertiserID))
+    settings.advertisingTrackingStatus = .allowed
+
+    XCTAssertEqual(
+      appEventsUtility.advertiserID,
+      Self.realAdvertiserID,
+      "Should not keep serving the zero IDFA cached before the user allowed tracking"
+    )
+  }
+
+  func testAdvertiserIDIsCachedWhileTrackingStatusIsUnchanged() throws {
+    let manager = try makeAdvertiserIDTestManager()
+    settings.advertisingTrackingStatus = .disallowed
+    XCTAssertEqual(appEventsUtility.advertiserID, Self.zeroAdvertiserID)
+
+    manager.stubbedAdvertisingIdentifier = try XCTUnwrap(UUID(uuidString: Self.realAdvertiserID))
+    for _ in 0 ..< 5 {
+      XCTAssertEqual(appEventsUtility.advertiserID, Self.zeroAdvertiserID)
+    }
+
+    XCTAssertEqual(
+      manager.advertisingIdentifierReadCount,
+      1,
+      "Should read the advertising identifier (a blocking IPC) once while the tracking status is unchanged"
+    )
+  }
+
+  func testAdvertiserIDIsRefetchedOnEveryTrackingStatusChange() throws {
+    let manager = try makeAdvertiserIDTestManager()
+    // Visits every ordered pair of distinct statuses.
+    let statuses: [AdvertisingTrackingStatus] = [
+      .unspecified, .allowed, .disallowed, .unspecified, .disallowed, .allowed, .unspecified,
+    ]
+
+    for (index, status) in statuses.enumerated() {
+      let identifier = UUID()
+      manager.stubbedAdvertisingIdentifier = identifier
+      settings.advertisingTrackingStatus = status
+
+      XCTAssertEqual(
+        appEventsUtility.advertiserID,
+        identifier.uuidString,
+        "Should re-read the advertising identifier after the tracking status changes to \(status.rawValue)"
+      )
+      XCTAssertEqual(manager.advertisingIdentifierReadCount, index + 1, "Should read once per status change")
+    }
+  }
+
+  func testInstallPayloadAfterTrackingIsAllowedCarriesRealAdvertiserID() throws {
+    let manager = try makeAdvertiserIDTestManager()
+
+    // The SDK reads the identifier at launch, before the ATT prompt is answered.
+    settings.advertisingTrackingStatus = .unspecified
+    _ = appEventsUtility.activityParametersDictionary(
+      forEvent: "MOBILE_APP_INSTALL",
+      shouldAccessAdvertisingID: true,
+      userID: nil,
+      userData: nil
+    )
+
+    // The user taps Allow, and iOS starts returning the real identifier.
+    manager.stubbedAdvertisingIdentifier = try XCTUnwrap(UUID(uuidString: Self.realAdvertiserID))
+    settings.advertisingTrackingStatus = .allowed
+    settings.isAdvertiserTrackingEnabled = true
+
+    let parameters = appEventsUtility.activityParametersDictionary(
+      forEvent: "MOBILE_APP_INSTALL",
+      shouldAccessAdvertisingID: true,
+      userID: nil,
+      userData: nil
+    )
+
+    XCTAssertEqual(parameters["advertiser_tracking_enabled"] as? String, "1")
+    XCTAssertEqual(
+      parameters["advertiser_id"] as? String,
+      Self.realAdvertiserID,
+      "An event that reports tracking as allowed should carry the real advertising identifier, not the zero IDFA"
+    )
+  }
+
+  private static let zeroAdvertiserID = "00000000-0000-0000-0000-000000000000"
+  private static let realAdvertiserID = "68753A44-4D6F-1226-9C60-0050E4C00067"
+
+  private func makeAdvertiserIDTestManager() throws -> TestASIdentifierManager {
+    settings.isAdvertiserIDCollectionEnabled = true
+    settings.shouldUseCachedValuesForExpensiveMetadata = true
+    appEventsConfigurationProvider.stubbedConfiguration = SampleAppEventsConfigurations.create(
+      advertiserIDCollectionEnabled: true
+    )
+    let manager = TestASIdentifierManager(
+      stubbedAdvertisingIdentifier: try XCTUnwrap(UUID(uuidString: Self.zeroAdvertiserID))
+    )
+    appEventsUtility.cachedAdvertiserIdentifierManager = manager
+    return manager
+  }
+
   func testActivityParametersWithNonEmptyLimitedDataProcessingOptions() {
     _ = appEventsUtility.activityParametersDictionary(
       forEvent: "event",
