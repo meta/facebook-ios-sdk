@@ -24,6 +24,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Return `nil` from profile image URL construction for non-finite or out-of-range dimensions instead of crashing.
 - Released native bridge pasteboard cleanup observers after activation or replacement, preventing retained image payloads
   and stale cleanup callbacks.
+- App events no longer send an all-zeros `advertiser_id` after the user allows tracking. Since 18.1.0 the advertiser ID
+  was cached for the whole session, so a value read before the App Tracking Transparency prompt was answered stayed
+  zero while `advertiser_tracking_enabled` reported tracking as allowed. This mostly affected the install event, which
+  is sent in the first session. The cached value is now read again when the tracking status changes.
 
 ## 19.0.1
 
