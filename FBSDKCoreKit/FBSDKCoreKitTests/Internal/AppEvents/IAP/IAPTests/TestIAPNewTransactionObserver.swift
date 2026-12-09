@@ -43,10 +43,10 @@ final class TestIAPNewTransactionObserver: IAPNewTransactionObserving {
   }
 
   func observeNewTransactions() async {
-    lock.lock()
-    callCount += 1
-    let shouldHold = isHolding
-    lock.unlock()
+    let shouldHold = lock.withLock {
+      callCount += 1
+      return isHolding
+    }
     onObserve?()
     guard shouldHold else {
       return
