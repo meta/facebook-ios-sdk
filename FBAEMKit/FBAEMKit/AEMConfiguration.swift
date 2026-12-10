@@ -23,7 +23,7 @@ final class AEMConfiguration: NSObject, NSSecureCoding {
 
   private(set) var cutoffTime: Int
 
-  /// The UNIX timestamp of configuration's valid date and works as a unqiue identifier of the configuration
+  /// The UNIX timestamp of configuration's valid date and works as a unique identifier of the configuration
   private(set) var validFrom: Int
   private(set) var defaultCurrency: String
   private(set) var mode: String

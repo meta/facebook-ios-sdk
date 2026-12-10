@@ -18,7 +18,7 @@ public protocol DialogProtocol {
   var dialogContent: ValidatableProtocol? { get set }
 
   /**
-   Begins to show the specfic dialog
+   Begins to show the specific dialog
    @return true if the receiver was able to show the dialog, otherwise false.
    */
   func show() -> Bool
