@@ -12,6 +12,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 [Full Changelog](https://github.com/meta/facebook-ios-sdk/compare/v19.0.1...HEAD)
 
+### Added
+- Standard app event names, parameter names, and parameter values for games, covering gameplay and progression,
+  economy and monetization, in-app advertising, lifecycle and attribution, engagement, retention, and social
+  activity. Log them with the `logEvent` family of methods on `AppEvents`, for example `AppEvents.Name.levelStart`
+  with `AppEvents.ParameterName.level` and `AppEvents.ParameterName.difficulty`. The SDK does not log these events
+  automatically. The new events are treated as standard events for SKAdNetwork conversion values, and their
+  parameters are forwarded to the Conversions API Gateway.
+
 ### Fixed
 - Bridge request cancellation now preserves a new request started by the cancellation callback.
 - The prebuilt XCFrameworks no longer contain an `arm64e` slice; iOS device slices are `arm64`

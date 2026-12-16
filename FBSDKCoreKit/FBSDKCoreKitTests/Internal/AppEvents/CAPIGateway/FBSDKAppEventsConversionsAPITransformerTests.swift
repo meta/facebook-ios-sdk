@@ -340,4 +340,41 @@ final class FBSDKAppEventsConversionsAPITransformerTests: XCTestCase {
     try checkIfCommonFieldsAreEqual(parameters: secondEvent)
     try checkIfCustomEvent2IsEqual(parameters: secondEvent)
   }
+
+  func testGameCustomDataFields() throws {
+    var event: [String: Any] = ["_eventName": "fb_mobile_level_start", "_logTime": 12345]
+    AppEventsConversionsAPITransformer.gameCustomDataFields.forEach { event[$0] = "value" }
+    let data = try JSONSerialization.data(withJSONObject: [event])
+    let events = try XCTUnwrap(String(data: data, encoding: .utf8))
+    let transformedEvents = try XCTUnwrap(AppEventsConversionsAPITransformer.transformEvents(from: events))
+    let customData = try XCTUnwrap(
+      transformedEvents.first?[ConversionsAPISection.customData.rawValue] as? [String: String]
+    )
+
+    XCTAssertEqual(Set(customData.keys), AppEventsConversionsAPITransformer.gameCustomDataFields)
+    XCTAssertEqual(customData["difficulty"], "value")
+  }
+
+  func testGameCustomDataFieldsAreOnlyForwardedForGameEvents() throws {
+    let customData = try transformedCustomData(
+      ["_eventName": "Contact", "_logTime": 12345, "action_type": "reaction", "fb_content_type": "product"]
+    )
+
+    XCTAssertEqual(customData as? [String: String], ["content_type": "product"])
+  }
+
+  func testGameCustomDataFieldsSkipNullValues() throws {
+    let customData = try transformedCustomData(
+      ["_eventName": "fb_mobile_social_action", "_logTime": 12345, "action_type": "reaction", "score": NSNull()]
+    )
+
+    XCTAssertEqual(customData as? [String: String], ["action_type": "reaction"])
+  }
+
+  func transformedCustomData(_ event: [String: Any]) throws -> [String: Any] {
+    let data = try JSONSerialization.data(withJSONObject: [event])
+    let events = try XCTUnwrap(String(data: data, encoding: .utf8))
+    let transformedEvents = try XCTUnwrap(AppEventsConversionsAPITransformer.transformEvents(from: events))
+    return try XCTUnwrap(transformedEvents.first?[ConversionsAPISection.customData.rawValue] as? [String: Any])
+  }
 }

@@ -226,6 +226,150 @@ enum AppEventsConversionsAPITransformer {
     .adType: .init(section: .customData, field: .adType),
   ]
 
+  // Game events whose game parameters are forwarded to custom_data
+  static let gameEventNames: Set<AppEvents.Name> = [
+    .levelStart,
+    .levelEnd,
+    .questComplete,
+    .postScore,
+    .rankChange,
+    .contentUnlock,
+    .tutorialStart,
+    .roundAction,
+    .combat,
+    .energyDepleted,
+    .useProp,
+    .predictedLTV,
+    .subscriptionCancel,
+    .subscriptionRenew,
+    .paywallView,
+    .earnVirtualCurrency,
+    .refund,
+    .gameShopEnter,
+    .rewardedAdOpportunity,
+    .adWatched,
+    .rewardedAdInterrupted,
+    .campaignAttribution,
+    .accountVerification,
+    .socialAction,
+    .saveItem,
+    .dailyLogin,
+    .groupJoined,
+    .postView,
+    .postCreated,
+    .accountLinked,
+    .share,
+    .friendInvite,
+    .chatSent,
+    .giftTransaction,
+  ]
+
+  // Game parameters that are forwarded to custom_data under the same name
+  static let gameCustomDataFields: Set<String> = [
+    "action_type",
+    "difficulty",
+    "quest_id",
+    "quest_type",
+    "time_taken_sec",
+    "reward_claimed",
+    "reward_value",
+    "target_id",
+    "score",
+    "is_high_score",
+    "game_mode",
+    "leaderboard_id",
+    "character",
+    "previous_rank",
+    "new_rank",
+    "leaderboard_name",
+    "content_semantics",
+    "content_importance",
+    "tutorial_version",
+    "is_replaying",
+    "context",
+    "phase",
+    "result",
+    "enemy_type",
+    "battle_id",
+    "current_energy",
+    "max_energy",
+    "time_to_full_regen_sec",
+    "prompt_shown",
+    "prop_id",
+    "prop_type",
+    "quantity_remaining",
+    "predicted_ltv",
+    "observation_day",
+    "prediction_day",
+    "prediction_scope",
+    "prediction_region",
+    "model_version",
+    "ltv_type",
+    "pltv_score",
+    "predicted_tier",
+    "confidence_score",
+    "days_since_install",
+    "cancellation_reason",
+    "subscription_period_days",
+    "trial_type",
+    "renewal_count",
+    "paywall_id",
+    "placement_id",
+    "virtual_currency_name",
+    "resource_type",
+    "reason_category",
+    "coupon",
+    "shipping",
+    "tax",
+    "entry_point",
+    "currency_balances",
+    "shop_page",
+    "trigger_source",
+    "user_virtual_currency_balance",
+    "creative_id",
+    "watch_duration_sec",
+    "video_length_sec",
+    "completion_rate",
+    "is_completed",
+    "interruption_reason",
+    "watched_duration_sec",
+    "video_duration_sec",
+    "campaign_medium",
+    "campaign_source",
+    "campaign_name",
+    "campaign_term",
+    "campaign_content",
+    "verification_status",
+    "verification_method",
+    "attempt_count",
+    "entity_type",
+    "content_name",
+    "streak_days",
+    "login_reward_day",
+    "days_since_last_session",
+    "group_id",
+    "group_name",
+    "group_type",
+    "member_count",
+    "post_id",
+    "author_id",
+    "view_duration_sec",
+    "account_platform",
+    "account_id_hash",
+    "is_primary_account",
+    "destination",
+    "item_id",
+    "channel_type",
+    "invite_code",
+    "sender_level",
+    "message_length",
+    "has_attachment",
+    "gift_id",
+    "gift_type",
+    "recipient_id",
+    "gift_direction",
+  ]
+
   static let standardEventTransformations: [AppEventName: ConversionsAPIEventName] = [
     .unlockedAchievement: .achievementUnlocked,
     .activatedApp: .activateApp,
@@ -427,12 +571,31 @@ enum AppEventsConversionsAPITransformer {
           )
         }
       }
+      if isGameEvent(event) {
+        transformGameEventFields(from: event, customData: &customData)
+      }
       if !customData.isEmpty {
         transformedEvent[ConversionsAPISection.customData.rawValue] = customData
       }
       transformedEvents.append(transformedEvent)
     }
     return transformedEvents
+  }
+
+  static func isGameEvent(_ event: [String: Any]) -> Bool {
+    guard let eventName = event[CustomEventField.eventName.rawValue] as? String else {
+      return false
+    }
+    return gameEventNames.contains(AppEvents.Name(rawValue: eventName))
+  }
+
+  static func transformGameEventFields(from event: [String: Any], customData: inout [String: Any]) {
+    for field in gameCustomDataFields {
+      guard let value = event[field], !(value is NSNull) else {
+        continue
+      }
+      customData[field] = value
+    }
   }
 
   // MARK: combine transformed data
