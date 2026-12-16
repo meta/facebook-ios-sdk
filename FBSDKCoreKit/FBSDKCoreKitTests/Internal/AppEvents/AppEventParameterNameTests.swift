@@ -97,4 +97,33 @@ final class AppEventParameterNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.ParameterName.propType.rawValue, "prop_type")
     XCTAssertEqual(AppEvents.ParameterName.quantityRemaining.rawValue, "quantity_remaining")
   }
+
+  func testEconomyAndMonetizationRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.predictedLTV.rawValue, "predicted_ltv")
+    XCTAssertEqual(AppEvents.ParameterName.observationDay.rawValue, "observation_day")
+    XCTAssertEqual(AppEvents.ParameterName.predictionDay.rawValue, "prediction_day")
+    XCTAssertEqual(AppEvents.ParameterName.predictionScope.rawValue, "prediction_scope")
+    XCTAssertEqual(AppEvents.ParameterName.predictionRegion.rawValue, "prediction_region")
+    XCTAssertEqual(AppEvents.ParameterName.modelVersion.rawValue, "model_version")
+    XCTAssertEqual(AppEvents.ParameterName.ltvType.rawValue, "ltv_type")
+    XCTAssertEqual(AppEvents.ParameterName.pltvScore.rawValue, "pltv_score")
+    XCTAssertEqual(AppEvents.ParameterName.predictedTier.rawValue, "predicted_tier")
+    XCTAssertEqual(AppEvents.ParameterName.confidenceScore.rawValue, "confidence_score")
+    XCTAssertEqual(AppEvents.ParameterName.daysSinceInstall.rawValue, "days_since_install")
+    XCTAssertEqual(AppEvents.ParameterName.cancellationReason.rawValue, "cancellation_reason")
+    XCTAssertEqual(AppEvents.ParameterName.subscriptionPeriodDays.rawValue, "subscription_period_days")
+    XCTAssertEqual(AppEvents.ParameterName.trialType.rawValue, "trial_type")
+    XCTAssertEqual(AppEvents.ParameterName.renewalCount.rawValue, "renewal_count")
+    XCTAssertEqual(AppEvents.ParameterName.paywallID.rawValue, "paywall_id")
+    XCTAssertEqual(AppEvents.ParameterName.placementID.rawValue, "placement_id")
+    XCTAssertEqual(AppEvents.ParameterName.virtualCurrencyName.rawValue, "virtual_currency_name")
+    XCTAssertEqual(AppEvents.ParameterName.resourceType.rawValue, "resource_type")
+    XCTAssertEqual(AppEvents.ParameterName.reasonCategory.rawValue, "reason_category")
+    XCTAssertEqual(AppEvents.ParameterName.coupon.rawValue, "coupon")
+    XCTAssertEqual(AppEvents.ParameterName.shipping.rawValue, "shipping")
+    XCTAssertEqual(AppEvents.ParameterName.tax.rawValue, "tax")
+    XCTAssertEqual(AppEvents.ParameterName.entryPoint.rawValue, "entry_point")
+    XCTAssertEqual(AppEvents.ParameterName.currencyBalances.rawValue, "currency_balances")
+    XCTAssertEqual(AppEvents.ParameterName.shopPage.rawValue, "shop_page")
+  }
 }

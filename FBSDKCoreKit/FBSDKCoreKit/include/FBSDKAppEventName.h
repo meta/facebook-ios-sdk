@@ -136,6 +136,29 @@ FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameEnergyDepleted;
 /// Log this event when the user consumes an inventory item, such as a booster, hint, or power-up.
 FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameUseProp;
 
+// MARK: - Economy and Monetization
+
+/// Log this event when the app computes or refreshes a predicted lifetime value for the user. This is a prediction, not completed revenue.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNamePredictedLTV;
+
+/// Log this event when a subscription cancellation is confirmed.  The valueToSum passed to logEvent should be the price of the next period that will no longer renew.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameSubscriptionCancel;
+
+/// Log this event when a paid subscription renewal is confirmed.  The valueToSum passed to logEvent should be the amount charged.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameSubscriptionRenew;
+
+/// Log this event when a paywall is displayed with at least one offer visible.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNamePaywallView;
+
+/// Log this event when the user earns virtual currency.  The valueToSum passed to logEvent should be the amount earned.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameEarnVirtualCurrency;
+
+/// Log this event when a refund is issued for a previously reported purchase.  The valueToSum passed to logEvent should be the amount refunded.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRefund;
+
+/// Log this event when the user opens an in-game shop.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameGameShopEnter;
+
 // MARK: - Internal
 
 /**

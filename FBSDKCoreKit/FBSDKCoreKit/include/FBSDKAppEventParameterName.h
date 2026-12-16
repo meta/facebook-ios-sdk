@@ -205,3 +205,83 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePro
 
 /// Parameter key used to specify how many of the item remain after use in an `FBSDKAppEventNameUseProp` event.
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuantityRemaining;
+
+// MARK: - Economy and Monetization
+
+/// Parameter key used to specify the predicted lifetime value in an `FBSDKAppEventNamePredictedLTV` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictedLTV;
+
+/// Parameter key used to specify the number of full days since first app open when the prediction's input data was observed.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameObservationDay;
+
+/// Parameter key used to specify the day since first app open that the prediction applies to.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionDay;
+
+/// Parameter key used to specify the scope of the prediction: "global", "regional", or "tier".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionScope;
+
+/// Parameter key used to specify the region code when the prediction scope is "regional".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionRegion;
+
+/// Parameter key used to specify the version of the model that produced the prediction.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameModelVersion;
+
+/// Parameter key used to specify the revenue type of the prediction: "IAP", "ADS", "COMBINED", or "SUBSCRIPTION".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameLTVType;
+
+/// Parameter key used to specify the score produced by the prediction model.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePLTVScore;
+
+/// Parameter key used to specify the predicted value tier, e.g. "low", "medium", "high".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictedTier;
+
+/// Parameter key used to specify the model's confidence in the prediction, from 0 to 1.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameConfidenceScore;
+
+/// Parameter key used to specify the number of full days since first app open, e.g. in an `FBSDKAppEventNameSubscriptionCancel` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameDaysSinceInstall;
+
+/// Parameter key used to specify the reason code for a cancellation in an `FBSDKAppEventNameSubscriptionCancel` event. Do not send free-form feedback.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCancellationReason;
+
+/// Parameter key used to specify the length in days of one billing period of the subscription.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameSubscriptionPeriodDays;
+
+/// Parameter key used to specify the trial type when the subscription is in or follows a trial.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTrialType;
+
+/// Parameter key used to specify the number of paid renewals, including the current one, in an `FBSDKAppEventNameSubscriptionRenew` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameRenewalCount;
+
+/// Parameter key used to specify a stable identifier for the paywall variant in an `FBSDKAppEventNamePaywallView` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePaywallID;
+
+/// Parameter key used to specify a stable identifier for the screen or placement where an offer was shown.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePlacementID;
+
+/// Parameter key used to specify the virtual currency, e.g. "coins" or "gems".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVirtualCurrencyName;
+
+/// Parameter key used to specify the category of the virtual resource: "COINS", "GEMS", "ENERGY", "HEARTS", "XP", "TOKENS", "KEYS", "MATERIALS", "TICKETS", or "OTHER".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameResourceType;
+
+/// Parameter key used to specify the reason code for a refund in an `FBSDKAppEventNameRefund` event. Do not send free-form notes.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameReasonCategory;
+
+/// Parameter key used to specify the coupon code associated with the refunded transaction.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCoupon;
+
+/// Parameter key used to specify the shipping amount refunded.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameShipping;
+
+/// Parameter key used to specify the tax amount refunded.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTax;
+
+/// Parameter key used to specify the screen or action that opened the shop in an `FBSDKAppEventNameGameShopEnter` event, e.g. "home", "level_end".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameEntryPoint;
+
+/// Parameter key used to specify the user's virtual currency balances on entering the shop in an `FBSDKAppEventNameGameShopEnter` event. Data should be a JSON encoded string, e.g. "[{\"currency_name\": \"coins\", \"currency_amount\": 320}]".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCurrencyBalances;
+
+/// Parameter key used to specify the shop page shown first in an `FBSDKAppEventNameGameShopEnter` event, e.g. "featured", "currency".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameShopPage;

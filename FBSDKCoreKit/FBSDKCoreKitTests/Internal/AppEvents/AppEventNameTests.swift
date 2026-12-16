@@ -24,4 +24,14 @@ final class AppEventNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.Name.energyDepleted.rawValue, "fb_mobile_energy_depleted")
     XCTAssertEqual(AppEvents.Name.useProp.rawValue, "fb_mobile_use_prop")
   }
+
+  func testEconomyAndMonetizationRawValues() {
+    XCTAssertEqual(AppEvents.Name.predictedLTV.rawValue, "fb_mobile_predicted_ltv")
+    XCTAssertEqual(AppEvents.Name.subscriptionCancel.rawValue, "fb_mobile_subscription_cancel")
+    XCTAssertEqual(AppEvents.Name.subscriptionRenew.rawValue, "fb_mobile_subscription_renew")
+    XCTAssertEqual(AppEvents.Name.paywallView.rawValue, "fb_mobile_paywall_view")
+    XCTAssertEqual(AppEvents.Name.earnVirtualCurrency.rawValue, "fb_mobile_earn_virtual_currency")
+    XCTAssertEqual(AppEvents.Name.refund.rawValue, "fb_mobile_refund")
+    XCTAssertEqual(AppEvents.Name.gameShopEnter.rawValue, "fb_mobile_game_shop_enter")
+  }
 }

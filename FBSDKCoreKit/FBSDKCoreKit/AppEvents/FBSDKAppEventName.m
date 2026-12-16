@@ -81,6 +81,18 @@ FBSDKAppEventName const FBSDKAppEventNameCombat = @"fb_mobile_combat";
 FBSDKAppEventName const FBSDKAppEventNameEnergyDepleted = @"fb_mobile_energy_depleted";
 FBSDKAppEventName const FBSDKAppEventNameUseProp = @"fb_mobile_use_prop";
 
+// MARK: - Economy and Monetization
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNamePredictedLTV = @"fb_mobile_predicted_ltv";
+FBSDKAppEventName const FBSDKAppEventNameSubscriptionCancel = @"fb_mobile_subscription_cancel";
+FBSDKAppEventName const FBSDKAppEventNameSubscriptionRenew = @"fb_mobile_subscription_renew";
+FBSDKAppEventName const FBSDKAppEventNamePaywallView = @"fb_mobile_paywall_view";
+FBSDKAppEventName const FBSDKAppEventNameEarnVirtualCurrency = @"fb_mobile_earn_virtual_currency";
+FBSDKAppEventName const FBSDKAppEventNameRefund = @"fb_mobile_refund";
+FBSDKAppEventName const FBSDKAppEventNameGameShopEnter = @"fb_mobile_game_shop_enter";
+
 // MARK: - Push Notifications
 
 // Internal

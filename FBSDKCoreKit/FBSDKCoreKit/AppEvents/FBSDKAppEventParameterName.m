@@ -117,3 +117,34 @@ FBSDKAppEventParameterName const FBSDKAppEventParameterNamePromptShown = @"promp
 FBSDKAppEventParameterName const FBSDKAppEventParameterNamePropID = @"prop_id";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNamePropType = @"prop_type";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuantityRemaining = @"quantity_remaining";
+
+// MARK: - Economy and Monetization
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictedLTV = @"predicted_ltv";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameObservationDay = @"observation_day";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionDay = @"prediction_day";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionScope = @"prediction_scope";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictionRegion = @"prediction_region";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameModelVersion = @"model_version";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameLTVType = @"ltv_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePLTVScore = @"pltv_score";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePredictedTier = @"predicted_tier";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameConfidenceScore = @"confidence_score";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameDaysSinceInstall = @"days_since_install";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCancellationReason = @"cancellation_reason";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameSubscriptionPeriodDays = @"subscription_period_days";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameTrialType = @"trial_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameRenewalCount = @"renewal_count";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePaywallID = @"paywall_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePlacementID = @"placement_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameVirtualCurrencyName = @"virtual_currency_name";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameResourceType = @"resource_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameReasonCategory = @"reason_category";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCoupon = @"coupon";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameShipping = @"shipping";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameTax = @"tax";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameEntryPoint = @"entry_point";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCurrencyBalances = @"currency_balances";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameShopPage = @"shop_page";
