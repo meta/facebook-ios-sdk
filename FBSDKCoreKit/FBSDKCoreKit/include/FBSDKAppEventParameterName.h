@@ -145,3 +145,63 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGam
 
 /// Parameter key used to specify a stable identifier for the leaderboard a score was submitted to in an `FBSDKAppEventNamePostScore` event.
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameLeaderboardID;
+
+/// Parameter key used to specify a stable identifier for the character associated with the score in an `FBSDKAppEventNamePostScore` event. Do not send a name entered by the user.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCharacter;
+
+/// Parameter key used to specify the rank before the change in an `FBSDKAppEventNameRankChange` event, e.g. "12" or "gold_2".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePreviousRank;
+
+/// Parameter key used to specify the rank after the change in an `FBSDKAppEventNameRankChange` event, in the same format as the previous rank.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameNewRank;
+
+/// Parameter key used to specify a stable identifier for the leaderboard or league in an `FBSDKAppEventNameRankChange` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameLeaderboardName;
+
+/// Parameter key used to specify the kind of content unlocked in an `FBSDKAppEventNameContentUnlock` event: "mode", "chapter", "character", "item", "area", or "other".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameContentSemantics;
+
+/// Parameter key used to specify the importance of the unlocked content in an `FBSDKAppEventNameContentUnlock` event, from 1 (cosmetic or low impact) to 5 (core progression milestone).
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameContentImportance;
+
+/// Parameter key used to specify the version of the tutorial in an `FBSDKAppEventNameTutorialStart` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTutorialVersion;
+
+/// Parameter key used to specify whether the user previously completed the tutorial in an `FBSDKAppEventNameTutorialStart` event.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsReplaying;
+
+/// Parameter key used to specify where a gameplay action occurred, such as the board, mode, or round, in an `FBSDKAppEventNameRoundAction` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameContext;
+
+/// Parameter key used to specify the combat phase in an `FBSDKAppEventNameCombat` event: "start", "paused", or "end".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePhase;
+
+/// Parameter key used to specify the combat result in an `FBSDKAppEventNameCombat` event when the phase is "end": "win", "loss", "draw", or "abandoned".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameResult;
+
+/// Parameter key used to specify the category of the combat encounter in an `FBSDKAppEventNameCombat` event, e.g. "boss" or "pvp".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameEnemyType;
+
+/// Parameter key used to specify a stable identifier for the combat encounter in an `FBSDKAppEventNameCombat` event. Do not use a user ID.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameBattleID;
+
+/// Parameter key used to specify the energy remaining after depletion in an `FBSDKAppEventNameEnergyDepleted` event, normally 0.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCurrentEnergy;
+
+/// Parameter key used to specify the maximum energy capacity in an `FBSDKAppEventNameEnergyDepleted` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameMaxEnergy;
+
+/// Parameter key used to specify the number of seconds until energy fully regenerates in an `FBSDKAppEventNameEnergyDepleted` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTimeToFullRegenSec;
+
+/// Parameter key used to specify whether the app offered a way to refill energy, such as a purchase or a rewarded ad, in an `FBSDKAppEventNameEnergyDepleted` event.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePromptShown;
+
+/// Parameter key used to specify a stable identifier for the item used in an `FBSDKAppEventNameUseProp` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePropID;
+
+/// Parameter key used to specify the category of the item used in an `FBSDKAppEventNameUseProp` event, e.g. "hint", "booster", "undo".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePropType;
+
+/// Parameter key used to specify how many of the item remain after use in an `FBSDKAppEventNameUseProp` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuantityRemaining;
