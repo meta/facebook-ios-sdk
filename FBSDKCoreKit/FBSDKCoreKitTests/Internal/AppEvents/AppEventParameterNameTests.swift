@@ -62,4 +62,19 @@ final class AppEventParameterNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.ParameterName.sessionID.rawValue, "_session_id")
     XCTAssertEqual(AppEvents.ParameterName.launchSource.rawValue, "fb_mobile_launch_source")
   }
+
+  func testGameplayAndProgressionRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.actionType.rawValue, "action_type")
+    XCTAssertEqual(AppEvents.ParameterName.difficulty.rawValue, "difficulty")
+    XCTAssertEqual(AppEvents.ParameterName.questID.rawValue, "quest_id")
+    XCTAssertEqual(AppEvents.ParameterName.questType.rawValue, "quest_type")
+    XCTAssertEqual(AppEvents.ParameterName.timeTakenSec.rawValue, "time_taken_sec")
+    XCTAssertEqual(AppEvents.ParameterName.rewardClaimed.rawValue, "reward_claimed")
+    XCTAssertEqual(AppEvents.ParameterName.rewardValue.rawValue, "reward_value")
+    XCTAssertEqual(AppEvents.ParameterName.targetID.rawValue, "target_id")
+    XCTAssertEqual(AppEvents.ParameterName.score.rawValue, "score")
+    XCTAssertEqual(AppEvents.ParameterName.isHighScore.rawValue, "is_high_score")
+    XCTAssertEqual(AppEvents.ParameterName.gameMode.rawValue, "game_mode")
+    XCTAssertEqual(AppEvents.ParameterName.leaderboardID.rawValue, "leaderboard_id")
+  }
 }

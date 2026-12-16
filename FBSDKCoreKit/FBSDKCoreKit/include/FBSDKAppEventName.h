@@ -101,6 +101,41 @@ FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameUnlockedAchievement;
 /// Log this event when the user has spent app credits.  The valueToSum passed to logEvent should be the number of credits spent.
 FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameSpentCredits;
 
+// MARK: - Gameplay and Progression
+
+/// Log this event when the user starts an attempt at a level, stage, chapter, or similar unit of progression.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameLevelStart;
+
+/// Log this event once when a level attempt ends, whether it succeeds, fails, or is abandoned.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameLevelEnd;
+
+/// Log this event when the user completes a quest, mission, challenge, or similar objective.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameQuestComplete;
+
+/// Log this event when the user records or submits a numeric score.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNamePostScore;
+
+/// Log this event when the user's competitive, league, or leaderboard rank changes.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRankChange;
+
+/// Log this event when game content, such as a mode, chapter, or character, becomes available to the user for the first time.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameContentUnlock;
+
+/// Log this event when the user starts a tutorial in the app.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameTutorialStart;
+
+/// Log this event for each repeatable unit of gameplay, such as a spin, card hand, dice roll, turn, or move.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRoundAction;
+
+/// Log this event when a combat encounter starts, pauses, or ends.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameCombat;
+
+/// Log this event when an energy, life, or attempt balance reaches zero and prevents further play.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameEnergyDepleted;
+
+/// Log this event when the user consumes an inventory item, such as a booster, hint, or power-up.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameUseProp;
+
 // MARK: - Internal
 
 /**

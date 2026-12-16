@@ -107,3 +107,41 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCon
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameOriginalTransactionID;
 
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameOriginalTransactionDate;
+
+// MARK: - Gameplay and Progression
+
+/// Parameter key used to specify the type of action being logged, e.g. "spin" or "turn" in an `FBSDKAppEventNameRoundAction` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameActionType;
+
+/// Parameter key used to specify the difficulty of a level attempt in an `FBSDKAppEventNameLevelStart` or `FBSDKAppEventNameLevelEnd` event, e.g. "easy", "normal", "hard".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameDifficulty;
+
+/// Parameter key used to specify a stable identifier for the quest in an `FBSDKAppEventNameQuestComplete` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuestID;
+
+/// Parameter key used to specify the category of the quest in an `FBSDKAppEventNameQuestComplete` event, e.g. "daily", "story", "event".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuestType;
+
+/// Parameter key used to specify the number of seconds from starting the quest until completing it in an `FBSDKAppEventNameQuestComplete` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTimeTakenSec;
+
+/// Parameter key used to specify whether the reward had been granted when the event was logged.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameRewardClaimed;
+
+/// Parameter key used to specify the quantity of the primary reward in an `FBSDKAppEventNameQuestComplete` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameRewardValue;
+
+/// Parameter key used to specify a stable identifier for the quest target in an `FBSDKAppEventNameQuestComplete` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTargetID;
+
+/// Parameter key used to specify the numeric score in an `FBSDKAppEventNamePostScore` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameScore;
+
+/// Parameter key used to specify whether the score is a new personal best in an `FBSDKAppEventNamePostScore` event.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsHighScore;
+
+/// Parameter key used to specify the game mode, e.g. "time_attack".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGameMode;
+
+/// Parameter key used to specify a stable identifier for the leaderboard a score was submitted to in an `FBSDKAppEventNamePostScore` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameLeaderboardID;

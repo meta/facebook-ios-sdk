@@ -65,6 +65,22 @@ FBSDKAppEventName const FBSDKAppEventNameAchievedLevel = @"fb_mobile_level_achie
 FBSDKAppEventName const FBSDKAppEventNameUnlockedAchievement = @"fb_mobile_achievement_unlocked";
 FBSDKAppEventName const FBSDKAppEventNameSpentCredits = @"fb_mobile_spent_credits";
 
+// MARK: - Gameplay and Progression
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNameLevelStart = @"fb_mobile_level_start";
+FBSDKAppEventName const FBSDKAppEventNameLevelEnd = @"fb_mobile_level_end";
+FBSDKAppEventName const FBSDKAppEventNameQuestComplete = @"fb_mobile_quest_complete";
+FBSDKAppEventName const FBSDKAppEventNamePostScore = @"fb_mobile_post_score";
+FBSDKAppEventName const FBSDKAppEventNameRankChange = @"fb_mobile_rank_change";
+FBSDKAppEventName const FBSDKAppEventNameContentUnlock = @"fb_mobile_content_unlock";
+FBSDKAppEventName const FBSDKAppEventNameTutorialStart = @"fb_mobile_tutorial_start";
+FBSDKAppEventName const FBSDKAppEventNameRoundAction = @"fb_mobile_round_action";
+FBSDKAppEventName const FBSDKAppEventNameCombat = @"fb_mobile_combat";
+FBSDKAppEventName const FBSDKAppEventNameEnergyDepleted = @"fb_mobile_energy_depleted";
+FBSDKAppEventName const FBSDKAppEventNameUseProp = @"fb_mobile_use_prop";
+
 // MARK: - Push Notifications
 
 // Internal

@@ -80,3 +80,20 @@ FBSDKAppEventParameterName const FBSDKAppEventParameterNameLaunchSource = @"fb_m
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameScreenTitle = @"fb_screen_title";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameInboundURL = @"inbound_url";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameOutboundURL = @"outbound_url";
+
+// MARK: - Gameplay and Progression
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameActionType = @"action_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameDifficulty = @"difficulty";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuestID = @"quest_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameQuestType = @"quest_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameTimeTakenSec = @"time_taken_sec";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameRewardClaimed = @"reward_claimed";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameRewardValue = @"reward_value";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameTargetID = @"target_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameScore = @"score";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsHighScore = @"is_high_score";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameGameMode = @"game_mode";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameLeaderboardID = @"leaderboard_id";
