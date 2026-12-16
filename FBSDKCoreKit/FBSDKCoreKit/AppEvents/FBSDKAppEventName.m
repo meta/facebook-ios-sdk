@@ -93,6 +93,21 @@ FBSDKAppEventName const FBSDKAppEventNameEarnVirtualCurrency = @"fb_mobile_earn_
 FBSDKAppEventName const FBSDKAppEventNameRefund = @"fb_mobile_refund";
 FBSDKAppEventName const FBSDKAppEventNameGameShopEnter = @"fb_mobile_game_shop_enter";
 
+// MARK: - In-App Advertising
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNameRewardedAdOpportunity = @"fb_mobile_rewarded_ad_opportunity";
+FBSDKAppEventName const FBSDKAppEventNameAdWatched = @"fb_mobile_ad_watched";
+FBSDKAppEventName const FBSDKAppEventNameRewardedAdInterrupted = @"fb_mobile_rewarded_ad_interrupted";
+
+// MARK: - Lifecycle and Attribution
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNameCampaignAttribution = @"fb_mobile_campaign_attribution";
+FBSDKAppEventName const FBSDKAppEventNameAccountVerification = @"fb_mobile_account_verification";
+
 // MARK: - Push Notifications
 
 // Internal

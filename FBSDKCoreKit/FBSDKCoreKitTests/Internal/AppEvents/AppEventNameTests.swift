@@ -34,4 +34,15 @@ final class AppEventNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.Name.refund.rawValue, "fb_mobile_refund")
     XCTAssertEqual(AppEvents.Name.gameShopEnter.rawValue, "fb_mobile_game_shop_enter")
   }
+
+  func testInAppAdvertisingRawValues() {
+    XCTAssertEqual(AppEvents.Name.rewardedAdOpportunity.rawValue, "fb_mobile_rewarded_ad_opportunity")
+    XCTAssertEqual(AppEvents.Name.adWatched.rawValue, "fb_mobile_ad_watched")
+    XCTAssertEqual(AppEvents.Name.rewardedAdInterrupted.rawValue, "fb_mobile_rewarded_ad_interrupted")
+  }
+
+  func testLifecycleAndAttributionRawValues() {
+    XCTAssertEqual(AppEvents.Name.campaignAttribution.rawValue, "fb_mobile_campaign_attribution")
+    XCTAssertEqual(AppEvents.Name.accountVerification.rawValue, "fb_mobile_account_verification")
+  }
 }

@@ -285,3 +285,61 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCur
 
 /// Parameter key used to specify the shop page shown first in an `FBSDKAppEventNameGameShopEnter` event, e.g. "featured", "currency".
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameShopPage;
+
+// MARK: - In-App Advertising
+
+/// Parameter key used to specify what caused the offer in an `FBSDKAppEventNameRewardedAdOpportunity` event, e.g. "energy_depleted", "level_end".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameTriggerSource;
+
+/// Parameter key used to specify the user's balance of the currency relevant to the offer in an `FBSDKAppEventNameRewardedAdOpportunity` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameUserVirtualCurrencyBalance;
+
+/// Parameter key used to specify the creative identifier supplied by the ad system in an `FBSDKAppEventNameAdWatched` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCreativeID;
+
+/// Parameter key used to specify the number of seconds of video played in an `FBSDKAppEventNameAdWatched` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameWatchDurationSec;
+
+/// Parameter key used to specify the full length in seconds of the video in an `FBSDKAppEventNameAdWatched` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVideoLengthSec;
+
+/// Parameter key used to specify the fraction of the video watched, from 0 to 1, in an `FBSDKAppEventNameAdWatched` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCompletionRate;
+
+/// Parameter key used to specify whether the ad system reported that playback completed in an `FBSDKAppEventNameAdWatched` event.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsCompleted;
+
+/// Parameter key used to specify why playback stopped in an `FBSDKAppEventNameRewardedAdInterrupted` event: "user_closed", "app_backgrounded", "playback_error", "network_error", or "other".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameInterruptionReason;
+
+/// Parameter key used to specify the number of seconds of video played before the interruption in an `FBSDKAppEventNameRewardedAdInterrupted` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameWatchedDurationSec;
+
+/// Parameter key used to specify the full length in seconds of the video in an `FBSDKAppEventNameRewardedAdInterrupted` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVideoDurationSec;
+
+// MARK: - Lifecycle and Attribution
+
+/// Parameter key used to specify the marketing medium returned by the attribution provider in an `FBSDKAppEventNameCampaignAttribution` event, e.g. "paid_social".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignMedium;
+
+/// Parameter key used to specify the credited source returned by the attribution provider in an `FBSDKAppEventNameCampaignAttribution` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignSource;
+
+/// Parameter key used to specify the campaign name or ID returned by the attribution provider in an `FBSDKAppEventNameCampaignAttribution` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignName;
+
+/// Parameter key used to specify the paid keyword or targeting code returned by the attribution provider in an `FBSDKAppEventNameCampaignAttribution` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignTerm;
+
+/// Parameter key used to specify the creative or content variant returned by the attribution provider in an `FBSDKAppEventNameCampaignAttribution` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignContent;
+
+/// Parameter key used to specify the status of the attempt in an `FBSDKAppEventNameAccountVerification` event, e.g. "started", "completed", "failed".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationStatus;
+
+/// Parameter key used to specify the method in an `FBSDKAppEventNameAccountVerification` event, e.g. "sms", "email". Do not send the address, number, or code.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationMethod;
+
+/// Parameter key used to specify the attempt number, starting at 1, in an `FBSDKAppEventNameAccountVerification` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAttemptCount;

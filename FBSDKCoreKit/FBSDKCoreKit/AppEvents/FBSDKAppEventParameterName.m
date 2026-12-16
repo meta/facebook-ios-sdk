@@ -148,3 +148,31 @@ FBSDKAppEventParameterName const FBSDKAppEventParameterNameTax = @"tax";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameEntryPoint = @"entry_point";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameCurrencyBalances = @"currency_balances";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameShopPage = @"shop_page";
+
+// MARK: - In-App Advertising
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameTriggerSource = @"trigger_source";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameUserVirtualCurrencyBalance = @"user_virtual_currency_balance";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCreativeID = @"creative_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameWatchDurationSec = @"watch_duration_sec";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameVideoLengthSec = @"video_length_sec";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCompletionRate = @"completion_rate";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsCompleted = @"is_completed";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameInterruptionReason = @"interruption_reason";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameWatchedDurationSec = @"watched_duration_sec";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameVideoDurationSec = @"video_duration_sec";
+
+// MARK: - Lifecycle and Attribution
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignMedium = @"campaign_medium";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignSource = @"campaign_source";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignName = @"campaign_name";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignTerm = @"campaign_term";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignContent = @"campaign_content";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationStatus = @"verification_status";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationMethod = @"verification_method";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameAttemptCount = @"attempt_count";

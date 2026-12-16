@@ -159,6 +159,25 @@ FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRefund;
 /// Log this event when the user opens an in-game shop.
 FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameGameShopEnter;
 
+// MARK: - In-App Advertising
+
+/// Log this event when the app offers the user an in-game reward in exchange for watching an ad.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRewardedAdOpportunity;
+
+/// Log this event when a video ad reaches the app's watched threshold.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameAdWatched;
+
+/// Log this event when rewarded ad playback stops before it completes.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameRewardedAdInterrupted;
+
+// MARK: - Lifecycle and Attribution
+
+/// Log this event once when the app receives an install or re-engagement attribution result from its attribution provider.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameCampaignAttribution;
+
+/// Log this event when an account verification attempt reaches a status the app reports, such as started or completed.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameAccountVerification;
+
 // MARK: - Internal
 
 /**

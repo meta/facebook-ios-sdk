@@ -126,4 +126,28 @@ final class AppEventParameterNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.ParameterName.currencyBalances.rawValue, "currency_balances")
     XCTAssertEqual(AppEvents.ParameterName.shopPage.rawValue, "shop_page")
   }
+
+  func testInAppAdvertisingRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.triggerSource.rawValue, "trigger_source")
+    XCTAssertEqual(AppEvents.ParameterName.userVirtualCurrencyBalance.rawValue, "user_virtual_currency_balance")
+    XCTAssertEqual(AppEvents.ParameterName.creativeID.rawValue, "creative_id")
+    XCTAssertEqual(AppEvents.ParameterName.watchDurationSec.rawValue, "watch_duration_sec")
+    XCTAssertEqual(AppEvents.ParameterName.videoLengthSec.rawValue, "video_length_sec")
+    XCTAssertEqual(AppEvents.ParameterName.completionRate.rawValue, "completion_rate")
+    XCTAssertEqual(AppEvents.ParameterName.isCompleted.rawValue, "is_completed")
+    XCTAssertEqual(AppEvents.ParameterName.interruptionReason.rawValue, "interruption_reason")
+    XCTAssertEqual(AppEvents.ParameterName.watchedDurationSec.rawValue, "watched_duration_sec")
+    XCTAssertEqual(AppEvents.ParameterName.videoDurationSec.rawValue, "video_duration_sec")
+  }
+
+  func testLifecycleAndAttributionRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.campaignMedium.rawValue, "campaign_medium")
+    XCTAssertEqual(AppEvents.ParameterName.campaignSource.rawValue, "campaign_source")
+    XCTAssertEqual(AppEvents.ParameterName.campaignName.rawValue, "campaign_name")
+    XCTAssertEqual(AppEvents.ParameterName.campaignTerm.rawValue, "campaign_term")
+    XCTAssertEqual(AppEvents.ParameterName.campaignContent.rawValue, "campaign_content")
+    XCTAssertEqual(AppEvents.ParameterName.verificationStatus.rawValue, "verification_status")
+    XCTAssertEqual(AppEvents.ParameterName.verificationMethod.rawValue, "verification_method")
+    XCTAssertEqual(AppEvents.ParameterName.attemptCount.rawValue, "attempt_count")
+  }
 }
