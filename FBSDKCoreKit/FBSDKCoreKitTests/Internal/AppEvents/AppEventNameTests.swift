@@ -45,4 +45,21 @@ final class AppEventNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.Name.campaignAttribution.rawValue, "fb_mobile_campaign_attribution")
     XCTAssertEqual(AppEvents.Name.accountVerification.rawValue, "fb_mobile_account_verification")
   }
+
+  func testEngagementRawValues() {
+    XCTAssertEqual(AppEvents.Name.socialAction.rawValue, "fb_mobile_social_action")
+    XCTAssertEqual(AppEvents.Name.saveItem.rawValue, "fb_mobile_save_item")
+  }
+
+  func testRetentionAndSocialRawValues() {
+    XCTAssertEqual(AppEvents.Name.dailyLogin.rawValue, "fb_mobile_daily_login")
+    XCTAssertEqual(AppEvents.Name.groupJoined.rawValue, "fb_mobile_group_joined")
+    XCTAssertEqual(AppEvents.Name.postView.rawValue, "fb_mobile_post_view")
+    XCTAssertEqual(AppEvents.Name.postCreated.rawValue, "fb_mobile_post_created")
+    XCTAssertEqual(AppEvents.Name.accountLinked.rawValue, "fb_mobile_account_linked")
+    XCTAssertEqual(AppEvents.Name.share.rawValue, "fb_mobile_share")
+    XCTAssertEqual(AppEvents.Name.friendInvite.rawValue, "fb_mobile_friend_invite")
+    XCTAssertEqual(AppEvents.Name.chatSent.rawValue, "fb_mobile_chat_sent")
+    XCTAssertEqual(AppEvents.Name.giftTransaction.rawValue, "fb_mobile_gift_transaction")
+  }
 }

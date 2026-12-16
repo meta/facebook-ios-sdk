@@ -178,6 +178,43 @@ FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameCampaignAttribution;
 /// Log this event when an account verification attempt reaches a status the app reports, such as started or completed.
 FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameAccountVerification;
 
+// MARK: - Engagement
+
+/// Log this event when the user reacts to, follows, or comments on a social object in the app.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameSocialAction;
+
+/// Log this event when the user saves one or more purchasable items to a saved-items collection.  The valueToSum passed to logEvent should be the sum of the items' prices.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameSaveItem;
+
+// MARK: - Retention and Social
+
+/// Log this event at most once per day when the user becomes active and receives or is eligible for a daily login experience.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameDailyLogin;
+
+/// Log this event when the user joins a group, guild, clan, alliance, or team.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameGroupJoined;
+
+/// Log this event when the user views a post or other user-generated content.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNamePostView;
+
+/// Log this event when the user publishes a post or other user-generated content.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNamePostCreated;
+
+/// Log this event once when the user links a social, platform, or other external account to the app.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameAccountLinked;
+
+/// Log this event when the user shares content, an achievement, a challenge, or a referral link.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameShare;
+
+/// Log this event when the user sends an invitation to another person to join or connect in the app.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameFriendInvite;
+
+/// Log this event when the user sends a chat message. Do not log the message contents.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameChatSent;
+
+/// Log this event when the user sends or receives an in-app gift.
+FOUNDATION_EXPORT FBSDKAppEventName const FBSDKAppEventNameGiftTransaction;
+
 // MARK: - Internal
 
 /**

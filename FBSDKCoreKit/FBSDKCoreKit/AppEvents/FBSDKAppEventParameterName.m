@@ -176,3 +176,25 @@ FBSDKAppEventParameterName const FBSDKAppEventParameterNameCampaignContent = @"c
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationStatus = @"verification_status";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameVerificationMethod = @"verification_method";
 FBSDKAppEventParameterName const FBSDKAppEventParameterNameAttemptCount = @"attempt_count";
+
+// MARK: - Engagement
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameEntityType = @"entity_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameContentName = @"content_name";
+
+// MARK: - Retention and Social
+
+// Public
+
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameStreakDays = @"streak_days";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameLoginRewardDay = @"login_reward_day";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameDaysSinceLastSession = @"days_since_last_session";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupID = @"group_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupName = @"group_name";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupType = @"group_type";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameMemberCount = @"member_count";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNamePostID = @"post_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameAuthorID = @"author_id";
+FBSDKAppEventParameterName const FBSDKAppEventParameterNameViewDurationSec = @"view_duration_sec";

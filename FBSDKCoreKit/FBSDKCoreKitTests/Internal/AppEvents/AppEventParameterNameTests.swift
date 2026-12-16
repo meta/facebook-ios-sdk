@@ -150,4 +150,22 @@ final class AppEventParameterNameTests: XCTestCase {
     XCTAssertEqual(AppEvents.ParameterName.verificationMethod.rawValue, "verification_method")
     XCTAssertEqual(AppEvents.ParameterName.attemptCount.rawValue, "attempt_count")
   }
+
+  func testEngagementRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.entityType.rawValue, "entity_type")
+    XCTAssertEqual(AppEvents.ParameterName.contentName.rawValue, "content_name")
+  }
+
+  func testRetentionAndSocialRawValues() {
+    XCTAssertEqual(AppEvents.ParameterName.streakDays.rawValue, "streak_days")
+    XCTAssertEqual(AppEvents.ParameterName.loginRewardDay.rawValue, "login_reward_day")
+    XCTAssertEqual(AppEvents.ParameterName.daysSinceLastSession.rawValue, "days_since_last_session")
+    XCTAssertEqual(AppEvents.ParameterName.groupID.rawValue, "group_id")
+    XCTAssertEqual(AppEvents.ParameterName.groupName.rawValue, "group_name")
+    XCTAssertEqual(AppEvents.ParameterName.groupType.rawValue, "group_type")
+    XCTAssertEqual(AppEvents.ParameterName.memberCount.rawValue, "member_count")
+    XCTAssertEqual(AppEvents.ParameterName.postID.rawValue, "post_id")
+    XCTAssertEqual(AppEvents.ParameterName.authorID.rawValue, "author_id")
+    XCTAssertEqual(AppEvents.ParameterName.viewDurationSec.rawValue, "view_duration_sec")
+  }
 }

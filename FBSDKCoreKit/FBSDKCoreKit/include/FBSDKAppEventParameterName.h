@@ -343,3 +343,43 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameVer
 
 /// Parameter key used to specify the attempt number, starting at 1, in an `FBSDKAppEventNameAccountVerification` event.
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAttemptCount;
+
+// MARK: - Engagement
+
+/// Parameter key used to specify the type of object acted on in an `FBSDKAppEventNameSocialAction` event, e.g. "post", "player", "group".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameEntityType;
+
+/// Parameter key used to specify the catalog name of the content, e.g. in an `FBSDKAppEventNameSaveItem` event. Do not send text entered by the user.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameContentName;
+
+// MARK: - Retention and Social
+
+/// Parameter key used to specify the number of consecutive days in the current streak, including today, in an `FBSDKAppEventNameDailyLogin` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameStreakDays;
+
+/// Parameter key used to specify the day in the daily reward cycle, starting at 1, in an `FBSDKAppEventNameDailyLogin` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameLoginRewardDay;
+
+/// Parameter key used to specify the number of full days since the user's previous session in an `FBSDKAppEventNameDailyLogin` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameDaysSinceLastSession;
+
+/// Parameter key used to specify a stable identifier for the group in an `FBSDKAppEventNameGroupJoined` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupID;
+
+/// Parameter key used to specify the catalog name or code of the group in an `FBSDKAppEventNameGroupJoined` event. Do not send a name entered by the user.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupName;
+
+/// Parameter key used to specify the type of group in an `FBSDKAppEventNameGroupJoined` event, e.g. "guild", "clan", "team".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGroupType;
+
+/// Parameter key used to specify the number of group members after the user joins in an `FBSDKAppEventNameGroupJoined` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameMemberCount;
+
+/// Parameter key used to specify a stable identifier for the post in an `FBSDKAppEventNamePostView` or `FBSDKAppEventNamePostCreated` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNamePostID;
+
+/// Parameter key used to specify an app-scoped identifier for the post author. Do not send a username, contact information, or external account ID.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAuthorID;
+
+/// Parameter key used to specify the number of seconds the post was visible.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameViewDurationSec;

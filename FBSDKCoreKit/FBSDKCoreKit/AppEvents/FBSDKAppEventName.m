@@ -108,6 +108,27 @@ FBSDKAppEventName const FBSDKAppEventNameRewardedAdInterrupted = @"fb_mobile_rew
 FBSDKAppEventName const FBSDKAppEventNameCampaignAttribution = @"fb_mobile_campaign_attribution";
 FBSDKAppEventName const FBSDKAppEventNameAccountVerification = @"fb_mobile_account_verification";
 
+// MARK: - Engagement
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNameSocialAction = @"fb_mobile_social_action";
+FBSDKAppEventName const FBSDKAppEventNameSaveItem = @"fb_mobile_save_item";
+
+// MARK: - Retention and Social
+
+// Public
+
+FBSDKAppEventName const FBSDKAppEventNameDailyLogin = @"fb_mobile_daily_login";
+FBSDKAppEventName const FBSDKAppEventNameGroupJoined = @"fb_mobile_group_joined";
+FBSDKAppEventName const FBSDKAppEventNamePostView = @"fb_mobile_post_view";
+FBSDKAppEventName const FBSDKAppEventNamePostCreated = @"fb_mobile_post_created";
+FBSDKAppEventName const FBSDKAppEventNameAccountLinked = @"fb_mobile_account_linked";
+FBSDKAppEventName const FBSDKAppEventNameShare = @"fb_mobile_share";
+FBSDKAppEventName const FBSDKAppEventNameFriendInvite = @"fb_mobile_friend_invite";
+FBSDKAppEventName const FBSDKAppEventNameChatSent = @"fb_mobile_chat_sent";
+FBSDKAppEventName const FBSDKAppEventNameGiftTransaction = @"fb_mobile_gift_transaction";
+
 // MARK: - Push Notifications
 
 // Internal
