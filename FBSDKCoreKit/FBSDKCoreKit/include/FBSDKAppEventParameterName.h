@@ -383,3 +383,45 @@ FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAut
 
 /// Parameter key used to specify the number of seconds the post was visible.
 FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameViewDurationSec;
+
+/// Parameter key used to specify the provider of the linked account in an `FBSDKAppEventNameAccountLinked` event, e.g. "google", "apple", "game_center".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAccountPlatform;
+
+/// Parameter key used to specify a one-way hash of the linked account's app-scoped identifier. Never send the raw account ID, username, email address, or phone number.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameAccountIDHash;
+
+/// Parameter key used to specify whether the linked account is the user's primary sign-in method.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameIsPrimaryAccount;
+
+/// Parameter key used to specify where content was shared in an `FBSDKAppEventNameShare` event, e.g. "system_share", "message".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameDestination;
+
+/// Parameter key used to specify a stable identifier for the shared content in an `FBSDKAppEventNameShare` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameItemID;
+
+/// Parameter key used to specify the channel used in an `FBSDKAppEventNameFriendInvite` or `FBSDKAppEventNameChatSent` event, e.g. "message", "guild".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameChannelType;
+
+/// Parameter key used to specify a campaign or referral code shared by many invites in an `FBSDKAppEventNameFriendInvite` event. Do not send a code that identifies a person.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameInviteCode;
+
+/// Parameter key used to specify the user's level when sending the invite in an `FBSDKAppEventNameFriendInvite` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameSenderLevel;
+
+/// Parameter key used to specify the number of characters in the message in an `FBSDKAppEventNameChatSent` event. Do not send the message itself.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameMessageLength;
+
+/// Parameter key used to specify whether the message included an attachment in an `FBSDKAppEventNameChatSent` event.  `FBSDKAppEventParameterValueYes` and `FBSDKAppEventParameterValueNo` are good canonical values to use for this parameter.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameHasAttachment;
+
+/// Parameter key used to specify a stable identifier for the gift in an `FBSDKAppEventNameGiftTransaction` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGiftID;
+
+/// Parameter key used to specify the type of gift in an `FBSDKAppEventNameGiftTransaction` event, e.g. "currency", "item", "energy".
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGiftType;
+
+/// Parameter key used to specify an app-scoped identifier for the recipient of a sent gift. Do not send a username, contact information, or external account ID.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameRecipientID;
+
+/// Parameter key used to specify whether the gift was "sent" or "received" in an `FBSDKAppEventNameGiftTransaction` event.
+FOUNDATION_EXPORT FBSDKAppEventParameterName const FBSDKAppEventParameterNameGiftDirection;
