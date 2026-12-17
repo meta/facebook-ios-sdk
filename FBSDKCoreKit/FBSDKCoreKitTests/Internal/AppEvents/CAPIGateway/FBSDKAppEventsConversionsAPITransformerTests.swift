@@ -371,6 +371,38 @@ final class FBSDKAppEventsConversionsAPITransformerTests: XCTestCase {
     XCTAssertEqual(customData as? [String: String], ["action_type": "reaction"])
   }
 
+  func testGameContentIDsAreForwardedAsContentIDs() throws {
+    let scalar = try transformedCustomData(gameEvent(["fb_content_id": "skin_104"]))
+    XCTAssertEqual(scalar["content_ids"] as? [String], ["skin_104"])
+    XCTAssertNil(scalar["contents"])
+
+    let list = try transformedCustomData(gameEvent(["fb_content_id": "[\"monthly_pass\",\"annual_pass\"]"]))
+    XCTAssertEqual(list["content_ids"] as? [String], ["monthly_pass", "annual_pass"])
+    XCTAssertNil(list["contents"])
+  }
+
+  func testGameContentItemsAreForwardedAsContents() throws {
+    let items = "[{\"id\":\"skin_104\",\"quantity\":1}]"
+    for field in ["fb_content", "fb_content_id"] {
+      let customData = try transformedCustomData(gameEvent([field: items]))
+      let contents = try XCTUnwrap(customData["contents"] as? [[String: Any]])
+      XCTAssertEqual(contents.first?["id"] as? String, "skin_104")
+      XCTAssertNil(customData["content_ids"])
+    }
+  }
+
+  func testNonGameEventKeepsExistingContentMapping() throws {
+    let customData = try transformedCustomData(
+      ["_eventName": "fb_mobile_purchase", "_logTime": 12345, "fb_content_id": "sku_1", "fb_content": "[]"]
+    )
+
+    XCTAssertEqual(customData as? [String: String], ["contents": "sku_1"])
+  }
+
+  func gameEvent(_ fields: [String: Any]) -> [String: Any] {
+    fields.merging(["_eventName": "fb_mobile_save_item", "_logTime": 12345]) { $1 }
+  }
+
   func transformedCustomData(_ event: [String: Any]) throws -> [String: Any] {
     let data = try JSONSerialization.data(withJSONObject: [event])
     let events = try XCTUnwrap(String(data: data, encoding: .utf8))

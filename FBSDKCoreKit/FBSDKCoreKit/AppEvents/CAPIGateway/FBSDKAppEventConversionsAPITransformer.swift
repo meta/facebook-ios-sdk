@@ -596,6 +596,35 @@ enum AppEventsConversionsAPITransformer {
       }
       customData[field] = value
     }
+    transformGameContent(from: event, customData: &customData)
+  }
+
+  // The existing mapping sends fb_content_id as contents. For the new game events, IDs are sent as content_ids, and
+  // item objects (fb_content, or an fb_content_id that holds objects) are sent as contents.
+  static func transformGameContent(from event: [String: Any], customData: inout [String: Any]) {
+    let contentsField = ConversionsAPICustomEventField.contents.rawValue
+    if let contentID = event[CustomEventField.contents.rawValue], !(contentID is NSNull) {
+      customData.removeValue(forKey: contentsField)
+      let items = jsonArray(from: contentID) ?? [contentID]
+      let isItemList = !items.isEmpty && items.allSatisfy { $0 is [String: Any] }
+      customData[isItemList ? contentsField : ConversionsAPICustomEventField.contentIds.rawValue] = items
+    }
+    if let content = event[AppEvents.ParameterName.content.rawValue],
+       let items = jsonArray(from: content) {
+      customData[contentsField] = items
+    }
+  }
+
+  static func jsonArray(from value: Any) -> [Any]? {
+    if let array = value as? [Any] {
+      return array
+    }
+    guard let string = value as? String,
+          let data = string.data(using: .utf8)
+    else {
+      return nil
+    }
+    return try? JSONSerialization.jsonObject(with: data, options: []) as? [Any]
   }
 
   // MARK: combine transformed data
