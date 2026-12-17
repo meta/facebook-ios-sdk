@@ -10,15 +10,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## Unreleased
 
-[Full Changelog](https://github.com/meta/facebook-ios-sdk/compare/v19.0.1...HEAD)
+[Full Changelog](https://github.com/meta/facebook-ios-sdk/compare/v19.1.0...HEAD)
+
+## 19.1.0
+
+[2026-12-17](https://github.com/meta/facebook-ios-sdk/releases/tag/v19.1.0) |
+[Full Changelog](https://github.com/meta/facebook-ios-sdk/compare/v19.0.1...v19.1.0)
 
 ### Added
-- Standard app event names, parameter names, and parameter values for games, covering gameplay and progression,
-  economy and monetization, in-app advertising, lifecycle and attribution, engagement, retention, and social
-  activity. Log them with the `logEvent` family of methods on `AppEvents`, for example `AppEvents.Name.levelStart`
-  with `AppEvents.ParameterName.level` and `AppEvents.ParameterName.difficulty`. The SDK does not log these events
-  automatically. The new events are treated as standard events for SKAdNetwork conversion values, and their
-  parameters are forwarded to the Conversions API Gateway.
+- Added 34 new standard events, including gaming-specific and social events. For a full list, visit dev docs
+  (https://developers.facebook.com/documentation/app-events/reference)
+
+### Changed
+- Improvements to measurement for apps also using a mobile measurement partner (MMP).
 
 ### Fixed
 - Bridge request cancellation now preserves a new request started by the cancellation callback.
