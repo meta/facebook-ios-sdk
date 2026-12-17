@@ -196,4 +196,60 @@ final class ProtectedModeManagerTests: XCTestCase {
     let isProtectedModeApplied = ProtectedModeManager.isProtectedModeApplied(parameters: sampleParameters)
     XCTAssertTrue(isProtectedModeApplied)
   }
+
+  func testDefaultListKeepsGameParametersForGameEvents() {
+    let keys = filteredKeys(
+      enabledManager(standardParams: []),
+      [.level: "chapter_03", .difficulty: "normal", AppEvents.ParameterName("entity_id"): "candidate"],
+      eventName: .levelStart
+    )
+    XCTAssertEqual(keys, ["fb_level", "difficulty", "pm", "pm_metadata"])
+  }
+
+  func testDefaultListRemovesGameParametersFromOtherEvents() {
+    let keys = filteredKeys(
+      enabledManager(standardParams: []),
+      [.actionType: "reaction", AppEvents.ParameterName("predicted_ltv"): "12.34"],
+      eventName: .contact
+    )
+    XCTAssertEqual(keys, ["predicted_ltv", "pm", "pm_metadata"])
+  }
+
+  func testServerListAllowsGameParameterForOtherEvents() {
+    let keys = filteredKeys(
+      enabledManager(standardParams: ["action_type"]),
+      [.actionType: "reaction", .entityType: "post"],
+      eventName: .contact
+    )
+    XCTAssertEqual(keys, ["action_type", "pm", "pm_metadata"])
+  }
+
+  func testServerListDoesNotAddGameParametersForGameEvents() {
+    let keys = filteredKeys(
+      enabledManager(standardParams: ["fb_level"]),
+      [.level: "chapter_03", .difficulty: "normal"],
+      eventName: .levelStart
+    )
+    XCTAssertEqual(keys, ["fb_level", "pm", "pm_metadata"])
+  }
+
+  func enabledManager(standardParams: [String]) -> ProtectedModeManager {
+    let manager = ProtectedModeManager()
+    let configuration = ServerConfigurationFixtures.configuration(
+      withDictionary: ["protectedModeRules": ["standard_params": standardParams]]
+    )
+    manager.configuredDependencies = .init(
+      serverConfigurationProvider: TestServerConfigurationProvider(configuration: configuration)
+    )
+    manager.enable()
+    return manager
+  }
+
+  func filteredKeys(
+    _ manager: ProtectedModeManager,
+    _ parameters: [AppEvents.ParameterName: Any],
+    eventName: AppEvents.Name
+  ) -> Set<String> {
+    Set(manager.processParameters(parameters, eventName: eventName)?.keys.map(\.rawValue) ?? [])
+  }
 }

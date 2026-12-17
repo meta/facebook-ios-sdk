@@ -155,6 +155,7 @@ public final class ProtectedModeManager: NSObject, _AppEventsParameterProcessing
     "vvp_md",
   ]
   private var standardParameters: Set<String> = []
+  private var isUsingDefaultStandardParameters = false
 
   var configuredDependencies: ObjectDependencies?
 
@@ -172,11 +173,13 @@ public final class ProtectedModeManager: NSObject, _AppEventsParameterProcessing
       .protectedModeRules?["standard_params"] as? [String] {
       if !standardParamsList.isEmpty {
         standardParameters = Set(standardParamsList)
+        isUsingDefaultStandardParameters = false
       }
     }
 
     if standardParameters.isEmpty {
       standardParameters = standardParametersDefault
+      isUsingDefaultStandardParameters = true
     }
     isEnabled = true
   }
@@ -192,10 +195,17 @@ public final class ProtectedModeManager: NSObject, _AppEventsParameterProcessing
       return parameters
     }
 
+    // A nonempty server list stays authoritative. Only the default list also allows the game parameters, and only
+    // for the game events.
+    let allowsGameParameters = isUsingDefaultStandardParameters
+      && eventName.map { AppEventsConversionsAPITransformer.gameEventNames.contains($0) } == true
     var params = parameters
     var modified = false
     parameters.keys.forEach { appEventsParameterName in
-      if !standardParameters.contains(appEventsParameterName.rawValue) {
+      let name = appEventsParameterName.rawValue
+      let isGameParameter = allowsGameParameters
+        && AppEventsConversionsAPITransformer.gameCustomDataFields.contains(name)
+      if !standardParameters.contains(name), !isGameParameter {
         params.removeValue(forKey: appEventsParameterName)
         modified = true
       }
