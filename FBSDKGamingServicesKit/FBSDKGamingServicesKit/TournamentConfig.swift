@@ -36,7 +36,7 @@ public struct TournamentConfig {
   ///
   /// - Parameter title: Text title for the tournament
   /// - Parameter endTime: A date representing the end time for the tournament. if not specified, the default is a week after creation date.
-  /// - Parameter scoreType: A score tyoe for the formatting of the scores in the tournament leaderboard. See enum `TournamentScoreType`, if not specified, the default is `TournamentScoreType.numeric`.
+  /// - Parameter scoreType: A score type for the formatting of the scores in the tournament leaderboard. See enum `TournamentScoreType`, if not specified, the default is `TournamentScoreType.numeric`.
   /// - Parameter sortOrder: A sort order for the ordering of which score is best in the tournament. See enum `TournamentSortOrder`, if not specified, the default is `TournamentSortOrder.descending`.
   /// - Parameter image: An image that will be associated with the tournament and included in any posts.
   /// - Parameter payload: Optional data to attach to the update. All game sessions launched from the update will be able to access this blob. Must be less than or equal to 1000 characters when stringified.

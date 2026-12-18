@@ -52,7 +52,7 @@ struct LoginURLCompleter: LoginCompleting {
     } else if hasBothCodeAndIdToken,
               let errorFactory = try? Self.getDependencies().errorFactory {
       // If no Access Token is returned with ID Token, we assume that
-      // tracking perference is limited. We currently cannot perform
+      // tracking preference is limited. We currently cannot perform
       // code exchange with limit tracking, thus this is not a valid
       // state
       parameters.error = errorFactory.error(

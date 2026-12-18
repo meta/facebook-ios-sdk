@@ -70,7 +70,7 @@ NS_SWIFT_NAME(TypeUtility)
 /// Returns the provided object if it is non-null
 + (nullable id)objectValue:(id)object;
 
-/// Returns an NSString if the provided object can be coered to an NSString, otherwise returns nil.
+/// Returns an NSString if the provided object can be coerced to an NSString, otherwise returns nil.
 + (nullable NSString *)coercedToStringValue:(id)object;
 
 /// Returns an NSTimeInterval if the provided object is an NSTimeInterval, otherwise returns nil.

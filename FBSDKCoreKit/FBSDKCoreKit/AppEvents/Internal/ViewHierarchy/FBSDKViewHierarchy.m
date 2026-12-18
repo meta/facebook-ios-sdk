@@ -551,7 +551,7 @@ id getVariableFromInstance(NSObject *instance, NSString *variableName)
       && [view respondsToSelector:@selector(reactTagAtPoint:)]
       && [view respondsToSelector:@selector(reactTag)]
       && view.userInteractionEnabled) {
-    // We check all its subviews locations and the view is clickable if there exists one that mathces reactTagAtPoint
+    // We check all its subviews locations and the view is clickable if there exists one that matches reactTagAtPoint
     for (UIView *subview in view.subviews) {
       if (subview && ![subview isKindOfClass:classRCTView]) {
         NSNumber *reactTag = [view performSelector:@selector(reactTagAtPoint:)

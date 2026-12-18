@@ -9,7 +9,7 @@
 import Foundation
 
 /**
- Represents a pending request to navigate to an app link. Instead of simplying opening a URL, you can build custom requests with additional navigation and app data attached to them by creating an `AppLinkNavigation`.
+ Represents a pending request to navigate to an app link. Instead of simply opening a URL, you can build custom requests with additional navigation and app data attached to them by creating an `AppLinkNavigation`.
  */
 @objcMembers
 @objc(FBSDKAppLinkNavigation)

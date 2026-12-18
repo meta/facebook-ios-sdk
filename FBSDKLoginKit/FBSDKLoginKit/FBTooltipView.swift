@@ -232,7 +232,7 @@ open class FBTooltipView: UIView {
   /// Adds tooltip to given view, with given position and arrow direction.
   /// - Parameters:
   ///   - view: View to be used as superview.
-  ///   - arrowPosition: Point in view's cordinates, where arrow will be pointing
+  ///   - arrowPosition: Point in view's coordinates, where arrow will be pointing
   ///   - direction: whenever arrow should be pointing up (message bubble is below the arrow) or down (message bubble is above the arrow).
   @objc(presentInView:withArrowPosition:direction:)
   open func present(

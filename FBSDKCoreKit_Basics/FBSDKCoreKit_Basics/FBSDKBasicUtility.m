@@ -514,7 +514,7 @@ NS_ASSUME_NONNULL_END
   }
 #endif
 
-  // initialze stream
+  // initialize stream
   z_stream stream;
   bzero(&stream, sizeof(z_stream));
 
