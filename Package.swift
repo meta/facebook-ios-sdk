@@ -188,32 +188,32 @@ extension Target {
     enum Prefixed {
         static let basics = binaryTarget(
             name: .Prefixed.basics,
-            remoteChecksum: "10d8c6e5d1b59e31bc741fa9953911bd478500f3c80d491302c466ff7e2a5204"
+            remoteChecksum: "bdc25dbd2c0c0a4438e92929a9684c4f816ea3ca7477fef4a72a6a892f856d99"
         )
 
         static let aem = binaryTarget(
             name: .Prefixed.aem,
-            remoteChecksum: "7fa685b258fbde85b2e381f654627d1f64b6d08f298d56d65f655eee0fce2a81"
+            remoteChecksum: "2e15b7214d1681ecbd4602a8b2db9ad93e6bcb78f8049e7b20bd70bafbd9a9d3"
         )
 
         static let core = binaryTarget(
             name: .Prefixed.core,
-            remoteChecksum: "6c7c3792b914e54aa22ae5bf03d6041aa4e32df49819d8e77a157e5ff0f9bcd7"
+            remoteChecksum: "2c81567ea9e5f4e87fd129cd7aa98667476a3aa0b54cf77c5ce3d896ea0adc8d"
         )
 
         static let login = binaryTarget(
             name: .Prefixed.login,
-            remoteChecksum: "c38f78c4641f5fe06aa3f4f260edc58bf88148577df192d1e991148087f5b793"
+            remoteChecksum: "95a7086fbf8018d46b482121f5a805e6c3c6783146aaac65b11ea683693cc189"
         )
 
         static let share = binaryTarget(
             name: .Prefixed.share,
-            remoteChecksum: "b09a0d06b38020a5885c75cd390de0b97d3083ba4cf4b3d17066e9d396eff0eb"
+            remoteChecksum: "5e494e69f50f8f7b894ef156563d22d7a66d12b14dab693c4aee10c30a2a29d4"
         )
 
         static let gamingServices = binaryTarget(
             name: .Prefixed.gaming,
-            remoteChecksum: "edb62d09cd2cf06e1913bf8fb4b1a5143a6c60cf19f9671f87b324e46a604a9e"
+            remoteChecksum: "64507a497eb9a670e4993935849e4827ba814831d876dd4f65c3a3d944cb91e1"
         )
     }
 }
