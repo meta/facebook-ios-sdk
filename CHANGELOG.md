@@ -41,6 +41,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   zero while `advertiser_tracking_enabled` reported tracking as allowed. This mostly affected the install event, which
   is sent in the first session. The cached value is now read again when the tracking status changes.
 
+### Fixed
+- Parse numeric-string login token expiration values instead of treating them as missing.
+
 ## 19.0.1
 
 [2026-10-30](https://github.com/meta/facebook-ios-sdk/releases/tag/v19.0.1) |
